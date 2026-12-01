@@ -11,6 +11,7 @@ import 'package:psxvoice2mpq/services/mpq_builder_service.dart';
 import 'package:psxvoice2mpq/services/process_runner.dart';
 import 'package:psxvoice2mpq/services/stormlib_service.dart';
 import 'package:psxvoice2mpq/services/super_resolution/colab_exchange.dart';
+import 'package:psxvoice2mpq/services/super_resolution/sr_engine.dart';
 import 'package:psxvoice2mpq/services/super_resolution/super_resolution_service.dart';
 import 'package:psxvoice2mpq/services/super_resolution/wav_io.dart';
 
@@ -137,8 +138,10 @@ void main() {
       }
       final resultPath = p.join(outputDir.path, 'sr_output.zip');
       File(resultPath).writeAsBytesSync(ZipEncoder().encodeBytes(result));
-      final imported = await ColabExchange(cacheDir: cacheDir.path)
-          .importResult(resultPath);
+      final imported = await ColabExchange(
+        cacheDir: cacheDir.path,
+        modelId: SrEngine.voiceFixer.modelId,
+      ).importResult(resultPath);
       expect(imported, 1);
 
       final progress = await service

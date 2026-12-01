@@ -1,0 +1,5 @@
+Vendored from https://github.com/soniqo/speech-swift @ 8effd8f Sources/FlashSR (Apache-2.0,
+see LICENSE-speech-swift): Configuration.swift, Mel.swift, UNet.swift, VAE.swift, Vocoder.swift.
+Only Vocoder.swift is modified (FIR rewrite and compile, marked "changed for PSXVoice2MPQ").
+Stages.swift is not from speech-swift.
+speech-swift has no NOTICE file; its ThirdPartyNotices/ covers other models only (none for FlashSR).

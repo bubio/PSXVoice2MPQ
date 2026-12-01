@@ -116,7 +116,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String enhancingAudio(String streamName) {
-    return 'Amélioration des voix de $streamName avec VoiceFixer...';
+    return 'Amélioration des voix de $streamName...';
   }
 
   @override
@@ -144,31 +144,55 @@ class AppLocalizationsFr extends AppLocalizations {
   String get superResolutionSection => 'Amélioration de la voix';
 
   @override
-  String get enableSuperResolution =>
-      'Améliorer la qualité des voix (VoiceFixer)';
+  String get enableSuperResolution => 'Améliorer la qualité des voix';
 
   @override
   String get superResolutionNote =>
       'Convertit les voix de 11 kHz en 44,1 kHz. Le traitement prend du temps (environ la moitié de la durée audio sur un PC rapide, soit environ une heure par langue).';
 
   @override
-  String get superResolutionModelMissing =>
-      'Le modèle VoiceFixer n\'est pas installé.';
-
-  @override
-  String downloadModel(String size) {
-    return 'Télécharger le modèle ($size)';
+  String superResolutionModelDownloadNote(String model, String size) {
+    return 'Le modèle $model ($size) est téléchargé au début de la première création.';
   }
 
   @override
-  String downloadingModel(int percent) {
-    return 'Téléchargement du modèle... $percent %';
+  String get superResolutionEngine => 'Modèle :';
+
+  @override
+  String get flashSrNote =>
+      'Convertit les voix de 11 kHz en 44,1 kHz sur le GPU d\'un Mac avec puce Apple (macOS 14 ou ultérieur). Le traitement prend du temps (environ 2 h 30 par langue).';
+
+  @override
+  String get flashSrLocalUnsupported =>
+      'FlashSR ne s\'exécute dans l\'application que sur un Mac avec puce Apple (macOS 14 ou ultérieur). Sur cet ordinateur, utilisez Google Colab.';
+
+  @override
+  String downloadingModel(String model) {
+    return 'Téléchargement du modèle $model...';
   }
 
   @override
-  String modelDownloadFailed(String error) {
-    return 'Échec du téléchargement : $error';
-  }
+  String get modelDownloadFailed => 'Échec du téléchargement du modèle';
+
+  @override
+  String get buildCancelled => 'Annulé';
+
+  @override
+  String get modelDownloadCancelTitle =>
+      'Arrêter le téléchargement du modèle ?';
+
+  @override
+  String get modelDownloadCancelMessage =>
+      'Vous pouvez continuer sans amélioration ou arrêter la création. La partie déjà téléchargée est conservée et la prochaine création reprend à partir de là.';
+
+  @override
+  String get continueModelDownload => 'Continuer le téléchargement';
+
+  @override
+  String get stopBuild => 'Arrêter la création';
+
+  @override
+  String get buildWithoutSuperResolution => 'Continuer sans amélioration';
 
   @override
   String get superResolutionBackend => 'Exécuter sur :';

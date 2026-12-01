@@ -156,7 +156,7 @@
       }
     }
   },
-  "enhancingAudio": "Enhancing voices in {streamName} with VoiceFixer...",
+  "enhancingAudio": "Enhancing voices in {streamName}...",
   "@enhancingAudio": {
     "description": "Super-resolution step",
     "placeholders": {
@@ -198,7 +198,7 @@
   "@superResolutionSection": {
     "description": "Settings section title for super-resolution"
   },
-  "enableSuperResolution": "Enhance voice quality (VoiceFixer)",
+  "enableSuperResolution": "Enhance voice quality",
   "@enableSuperResolution": {
     "description": "Checkbox label for enabling super-resolution"
   },
@@ -206,40 +206,49 @@
   "@superResolutionNote": {
     "description": "Note about what super-resolution does and how long it takes"
   },
-  "superResolutionModelMissing": "The VoiceFixer model is not installed.",
-  "@superResolutionModelMissing": {
-    "description": "Shown when the super-resolution model files are missing"
-  },
-  "downloadModel": "Download model ({size})",
-  "@downloadModel": {
-    "description": "Button that downloads the super-resolution model",
+  "superResolutionModelDownloadNote": "The {model} model ({size}) is downloaded at the start of the first build.",
+  "@superResolutionModelDownloadNote": {
+    "description": "Settings note while the super-resolution model is not downloaded yet",
     "placeholders": {
-      "size": {
-        "type": "String",
-        "example": "432 MB"
-      }
+      "model": {"type": "String", "example": "FlashSR"},
+      "size": {"type": "String", "example": "2.6 GB"}
     }
   },
-  "downloadingModel": "Downloading model... {percent}%",
+  "superResolutionEngine": "Model:",
+  "@superResolutionEngine": {
+    "description": "Label before the choice of super-resolution model"
+  },
+  "flashSrNote": "Converts the 11 kHz voices to 44.1 kHz on the GPU of a Mac with Apple Silicon (macOS 14 or later). This takes a while (about 2.5 hours per language).",
+  "@flashSrNote": {
+    "description": "Note about FlashSR in the app: where it runs and how long it takes"
+  },
+  "flashSrLocalUnsupported": "FlashSR runs in the app only on a Mac with Apple Silicon (macOS 14 or later). On this computer, use Google Colab.",
+  "@flashSrLocalUnsupported": {
+    "description": "Shown when FlashSR cannot run in the app on this computer"
+  },
+  "downloadingModel": "Downloading the {model} model...",
   "@downloadingModel": {
-    "description": "Progress text while the model downloads",
+    "description": "Build step while the model downloads",
     "placeholders": {
-      "percent": {
-        "type": "int",
-        "example": "42"
-      }
+      "model": {"type": "String", "example": "FlashSR"}
     }
   },
-  "modelDownloadFailed": "Download failed: {error}",
+  "modelDownloadFailed": "Model download failed",
   "@modelDownloadFailed": {
-    "description": "Shown when the model download fails",
-    "placeholders": {
-      "error": {
-        "type": "String",
-        "example": "HTTP 404"
-      }
-    }
+    "description": "Title of the alert shown when the model download fails"
   },
+  "buildCancelled": "Cancelled",
+  "@buildCancelled": {"description": "Build step after the user cancelled the build"},
+  "modelDownloadCancelTitle": "Stop the model download?",
+  "@modelDownloadCancelTitle": {"description": "Title of the dialog shown when cancel is pressed during the model download"},
+  "modelDownloadCancelMessage": "You can build without super-resolution, or stop the build. The downloaded part is kept, and the next build continues from there.",
+  "@modelDownloadCancelMessage": {"description": "Body of the model download cancel dialog"},
+  "continueModelDownload": "Keep downloading",
+  "@continueModelDownload": {"description": "Closes the cancel dialog; the download goes on"},
+  "stopBuild": "Stop the build",
+  "@stopBuild": {"description": "Stops the build"},
+  "buildWithoutSuperResolution": "Build without super-resolution",
+  "@buildWithoutSuperResolution": {"description": "Stops the model download and builds without super-resolution"},
   "superResolutionBackend": "Run on:",
   "@superResolutionBackend": {
     "description": "Label before the choice of where super-resolution runs"

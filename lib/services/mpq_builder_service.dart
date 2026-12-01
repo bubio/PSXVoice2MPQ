@@ -144,7 +144,8 @@ class MpqBuilderService {
           break;
         case SuperResolutionMode.local:
           yield progress = progress.addLog(
-            'Super-resolution: VoiceFixer (${_superResolution.modelDir})',
+            'Super-resolution: ${_superResolution.engine.name} '
+            '(${_superResolution.modelDir})',
           );
         case SuperResolutionMode.colab:
           yield progress = progress.addLog(
@@ -617,8 +618,10 @@ class MpqBuilderService {
 
       if (exporting && !_cancelled) {
         final zipPath = p.join(outputPath, ColabExchange.inputZipName);
-        final count = await ColabExchange(cacheDir: _superResolution.cacheDir)
-            .writeInput(colabWavs, zipPath, appVersion: colabExportVersion);
+        final count = await ColabExchange(
+          cacheDir: _superResolution.cacheDir,
+          modelId: _superResolution.engine.modelId,
+        ).writeInput(colabWavs, zipPath, appVersion: colabExportVersion);
         yield progress = progress.addLog(
           'Wrote $count files (not yet super-resolved) to $zipPath',
         );
@@ -681,8 +684,22 @@ class MpqBuilderService {
       wavFiles,
       cacheOnly: cacheOnly,
     )) {
-      final name = p.basename(wavFiles[event.index]);
+      final name = switch (event) {
+        SuperResolutionFileEvent(:final index) => p.basename(wavFiles[index]),
+        SuperResolutionStageProgress() => '',
+      };
       switch (event) {
+        case SuperResolutionStageProgress(
+          :final stage,
+          :final done,
+          :final total,
+        ):
+          if (done == 0) {
+            progress = progress.addLog('FlashSR ${stage.name}: $total windows');
+          }
+          yield progress = progress.copyWith(
+            currentFile: 'FlashSR ${stage.name} $done/$total',
+          );
         case SuperResolutionProgress():
           yield progress = progress.copyWith(currentFile: name);
         case SuperResolutionDone(:final cached):

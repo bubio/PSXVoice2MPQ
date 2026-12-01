@@ -60,6 +60,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
         return l10n.errorNoStreamFiles;
       case BuildErrorKey.outputDirectoryNotFound:
         return l10n.errorOutputDirectoryNotFound;
+      case BuildErrorKey.modelDownloadFailed:
+        return l10n.modelDownloadFailed;
       case BuildErrorKey.unknown:
         return l10n.buildFailed;
     }
@@ -175,6 +177,47 @@ class _HomeViewState extends ConsumerState<HomeView> {
     ref.read(homeViewModelProvider.notifier).startBuild();
   }
 
+  /// Cancels the build. During the model download, asks first whether to
+  /// build without super-resolution instead.
+  Future<void> _cancelBuild() async {
+    final notifier = ref.read(homeViewModelProvider.notifier);
+    if (!ref.read(homeViewModelProvider).isDownloadingModel) {
+      notifier.cancelBuild();
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final choice = await showDialog<_DownloadCancel>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.modelDownloadCancelTitle),
+        content: Text(l10n.modelDownloadCancelMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.continueModelDownload),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_DownloadCancel.stop),
+            child: Text(l10n.stopBuild),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(context).pop(_DownloadCancel.withoutModel),
+            child: Text(l10n.buildWithoutSuperResolution),
+          ),
+        ],
+      ),
+    );
+    switch (choice) {
+      case _DownloadCancel.stop:
+        notifier.cancelBuild();
+      case _DownloadCancel.withoutModel:
+        notifier.buildWithoutSuperResolution();
+      case null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -190,6 +233,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
           String errorMessage;
           if (progress.errorKey != null) {
             errorMessage = _getLocalizedError(l10n, progress.errorKey!);
+            if (progress.error case final cause?) {
+              errorMessage += '\n\n$cause';
+            }
           } else {
             errorMessage = progress.error ?? l10n.buildFailed;
           }
@@ -285,6 +331,23 @@ class _HomeViewState extends ConsumerState<HomeView> {
                     ],
                   ),
                 );
+                if (state.isBuilding) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      button,
+                      Center(
+                        child: TextButton(
+                          key: const Key('cancelBuildButton'),
+                          onPressed: _cancelBuild,
+                          child: Text(
+                            MaterialLocalizations.of(context).cancelButtonLabel,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
                 if (!colab ||
                     colabInput == null ||
                     colabInput.total == 0 ||
@@ -346,3 +409,5 @@ class _HomeViewState extends ConsumerState<HomeView> {
     );
   }
 }
+
+enum _DownloadCancel { stop, withoutModel }

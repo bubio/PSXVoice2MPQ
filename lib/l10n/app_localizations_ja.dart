@@ -110,7 +110,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String enhancingAudio(String streamName) {
-    return '$streamName の音声をVoiceFixerで高音質化中...';
+    return '$streamName の音声を高音質化中...';
   }
 
   @override
@@ -138,29 +138,54 @@ class AppLocalizationsJa extends AppLocalizations {
   String get superResolutionSection => '音声の高音質化';
 
   @override
-  String get enableSuperResolution => '音声を高音質化する (VoiceFixer)';
+  String get enableSuperResolution => '音声を高音質化する';
 
   @override
   String get superResolutionNote =>
       '11kHzの音声を44.1kHzに変換します。処理には時間がかかります（高速なPCで音声の長さの約半分、1言語あたり約1時間）。';
 
   @override
-  String get superResolutionModelMissing => 'VoiceFixerのモデルがインストールされていません。';
-
-  @override
-  String downloadModel(String size) {
-    return 'モデルをダウンロード（$size）';
+  String superResolutionModelDownloadNote(String model, String size) {
+    return '$modelのモデル（$size）は、最初の変換を始めるときにダウンロードします。';
   }
 
   @override
-  String downloadingModel(int percent) {
-    return 'モデルをダウンロード中... $percent%';
+  String get superResolutionEngine => 'モデル:';
+
+  @override
+  String get flashSrNote =>
+      '11kHzの音声を44.1kHzに変換します。Apple シリコン搭載の Mac（macOS 14 以降）の GPU で処理し、時間がかかります（1言語あたり約2.5時間）。';
+
+  @override
+  String get flashSrLocalUnsupported =>
+      'FlashSR をアプリ内で実行できるのは、Apple シリコン搭載の Mac（macOS 14 以降）だけです。このコンピュータでは Google Colab を使ってください。';
+
+  @override
+  String downloadingModel(String model) {
+    return '$model のモデルをダウンロード中...';
   }
 
   @override
-  String modelDownloadFailed(String error) {
-    return 'ダウンロードに失敗しました: $error';
-  }
+  String get modelDownloadFailed => 'モデルのダウンロードに失敗しました';
+
+  @override
+  String get buildCancelled => 'キャンセルしました';
+
+  @override
+  String get modelDownloadCancelTitle => 'モデルのダウンロードを中止しますか？';
+
+  @override
+  String get modelDownloadCancelMessage =>
+      '高音質化せずに変換を続けるか、変換を中止するかを選べます。ダウンロード済みの部分は残り、次の変換で続きから再開します。';
+
+  @override
+  String get continueModelDownload => 'ダウンロードを続ける';
+
+  @override
+  String get stopBuild => '変換を中止';
+
+  @override
+  String get buildWithoutSuperResolution => '高音質化せずに続ける';
 
   @override
   String get superResolutionBackend => '実行場所:';

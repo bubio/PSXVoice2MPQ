@@ -69,6 +69,10 @@ final class _Api {
       _r.SetSessionGraphOptimizationLevel.asFunction<
         Pointer<OrtStatus> Function(Pointer<OrtSessionOptions>, int)
       >();
+  late final disableCpuMemArena =
+      _r.DisableCpuMemArena.asFunction<
+        Pointer<OrtStatus> Function(Pointer<OrtSessionOptions>)
+      >();
   late final releaseSessionOptions =
       _r.ReleaseSessionOptions.asFunction<
         void Function(Pointer<OrtSessionOptions>)
@@ -255,7 +259,11 @@ final class OnnxRuntime {
       _api.check(_api.runOptionsUnsetTerminate(_runOptions));
 
   /// Loads the model file at [path].
-  OrtModel loadModel(String path) {
+  ///
+  /// [cpuMemArena] false returns freed buffers to the system right away, so a
+  /// process that loads one large model after another does not keep the peak
+  /// of each.
+  OrtModel loadModel(String path, {bool cpuMemArena = true}) {
     final session = using((arena) {
       final options = arena<Pointer<OrtSessionOptions>>();
       _api.check(_api.createSessionOptions(options));
@@ -263,6 +271,7 @@ final class OnnxRuntime {
         if (_threads > 0) {
           _api.check(_api.setIntraOpNumThreads(options.value, _threads));
         }
+        if (!cpuMemArena) _api.check(_api.disableCpuMemArena(options.value));
         _api.check(
           _api.setGraphOptimizationLevel(
             options.value,

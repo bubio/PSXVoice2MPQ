@@ -5,7 +5,6 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
-import 'super_resolution_service.dart';
 import 'wav_io.dart';
 
 /// Moves voice files to and from the Google Colab notebook
@@ -32,10 +31,7 @@ class ColabExchange {
   final String cacheDir;
   final String modelId;
 
-  ColabExchange({
-    required this.cacheDir,
-    this.modelId = SuperResolutionService.modelVersion,
-  });
+  ColabExchange({required this.cacheDir, required this.modelId});
 
   /// Writes the 11025Hz WAV files in [wavPaths] that are not cached yet to
   /// [zipPath]. Returns the number of files written.

@@ -73,6 +73,26 @@ void main() {
     expect(File(p.join(dir.path, 'a.onnx')).readAsBytesSync(), a);
   });
 
+  test('puts a file with a dir into that subdirectory', () async {
+    final (server, _) = await _serve({'lib.dylib': b});
+    addTearDown(server.close);
+    final file = ModelFile(
+      'lib.dylib',
+      b.length,
+      sha256.convert(b).toString(),
+      dir: 'mlx-abi1',
+    );
+
+    await ModelDownloader(
+      dir.path,
+      baseUrl: 'http://127.0.0.1:${server.port}',
+      files: [file],
+    ).download();
+
+    expect(file.localPath(dir.path), p.join(dir.path, 'mlx-abi1', 'lib.dylib'));
+    expect(File(file.localPath(dir.path)).readAsBytesSync(), b);
+  });
+
   test('rejects a file whose SHA-256 does not match', () async {
     final (server, _) = await _serve({'a.onnx': a});
     addTearDown(server.close);

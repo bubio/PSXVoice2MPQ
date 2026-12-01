@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../core/constants/path_constants.dart';
+import 'super_resolution/sr_engine.dart';
 
 class SettingsService {
   static const String _settingsFileName = 'settings.json';
@@ -38,16 +39,28 @@ class SettingsService {
     'audioSrChunkSeconds',
   ];
 
-  /// Whether super-resolution (VoiceFixer) is enabled (default: false).
-  Future<bool> getSuperResolutionEnabled() async {
+  /// Whether super-resolution is on (default: off) and the selected engine
+  /// (kept while it is off; default: VoiceFixer).
+  Future<({bool enabled, SrEngine engine})> getSuperResolution() async {
     final settings = await _readSettings();
-    return settings['sr.engine'] == 'voicefixer';
+    final active = SrEngine.fromKey(settings['sr.engine'] as String?);
+    return (
+      enabled: active != null,
+      engine:
+          active ??
+          SrEngine.fromKey(settings['sr.lastEngine'] as String?) ??
+          SrEngine.voiceFixer,
+    );
   }
 
-  /// Saves the super-resolution setting.
-  Future<void> setSuperResolutionEnabled(bool value) async {
+  /// Saves the super-resolution setting. `sr.engine` is `none` when off.
+  Future<void> setSuperResolution({
+    required bool enabled,
+    required SrEngine engine,
+  }) async {
     final settings = await _readSettings();
-    settings['sr.engine'] = value ? 'voicefixer' : 'none';
+    settings['sr.engine'] = enabled ? engine.key : 'none';
+    settings['sr.lastEngine'] = engine.key;
     await _writeSettings(settings);
   }
 

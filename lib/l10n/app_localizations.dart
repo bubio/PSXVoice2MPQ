@@ -281,7 +281,7 @@ abstract class AppLocalizations {
   /// Super-resolution step
   ///
   /// In en, this message translates to:
-  /// **'Enhancing voices in {streamName} with VoiceFixer...'**
+  /// **'Enhancing voices in {streamName}...'**
   String enhancingAudio(String streamName);
 
   /// Settings dialog title
@@ -335,7 +335,7 @@ abstract class AppLocalizations {
   /// Checkbox label for enabling super-resolution
   ///
   /// In en, this message translates to:
-  /// **'Enhance voice quality (VoiceFixer)'**
+  /// **'Enhance voice quality'**
   String get enableSuperResolution;
 
   /// Note about what super-resolution does and how long it takes
@@ -344,29 +344,77 @@ abstract class AppLocalizations {
   /// **'Converts the 11 kHz voices to 44.1 kHz. This takes a while (about half the audio length on a fast PC; about an hour per language).'**
   String get superResolutionNote;
 
-  /// Shown when the super-resolution model files are missing
+  /// Settings note while the super-resolution model is not downloaded yet
   ///
   /// In en, this message translates to:
-  /// **'The VoiceFixer model is not installed.'**
-  String get superResolutionModelMissing;
+  /// **'The {model} model ({size}) is downloaded at the start of the first build.'**
+  String superResolutionModelDownloadNote(String model, String size);
 
-  /// Button that downloads the super-resolution model
+  /// Label before the choice of super-resolution model
   ///
   /// In en, this message translates to:
-  /// **'Download model ({size})'**
-  String downloadModel(String size);
+  /// **'Model:'**
+  String get superResolutionEngine;
 
-  /// Progress text while the model downloads
+  /// Note about FlashSR in the app: where it runs and how long it takes
   ///
   /// In en, this message translates to:
-  /// **'Downloading model... {percent}%'**
-  String downloadingModel(int percent);
+  /// **'Converts the 11 kHz voices to 44.1 kHz on the GPU of a Mac with Apple Silicon (macOS 14 or later). This takes a while (about 2.5 hours per language).'**
+  String get flashSrNote;
 
-  /// Shown when the model download fails
+  /// Shown when FlashSR cannot run in the app on this computer
   ///
   /// In en, this message translates to:
-  /// **'Download failed: {error}'**
-  String modelDownloadFailed(String error);
+  /// **'FlashSR runs in the app only on a Mac with Apple Silicon (macOS 14 or later). On this computer, use Google Colab.'**
+  String get flashSrLocalUnsupported;
+
+  /// Build step while the model downloads
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the {model} model...'**
+  String downloadingModel(String model);
+
+  /// Title of the alert shown when the model download fails
+  ///
+  /// In en, this message translates to:
+  /// **'Model download failed'**
+  String get modelDownloadFailed;
+
+  /// Build step after the user cancelled the build
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get buildCancelled;
+
+  /// Title of the dialog shown when cancel is pressed during the model download
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the model download?'**
+  String get modelDownloadCancelTitle;
+
+  /// Body of the model download cancel dialog
+  ///
+  /// In en, this message translates to:
+  /// **'You can build without super-resolution, or stop the build. The downloaded part is kept, and the next build continues from there.'**
+  String get modelDownloadCancelMessage;
+
+  /// Closes the cancel dialog; the download goes on
+  ///
+  /// In en, this message translates to:
+  /// **'Keep downloading'**
+  String get continueModelDownload;
+
+  /// Stops the build
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the build'**
+  String get stopBuild;
+
+  /// Stops the model download and builds without super-resolution
+  ///
+  /// In en, this message translates to:
+  /// **'Build without super-resolution'**
+  String get buildWithoutSuperResolution;
 
   /// Label before the choice of where super-resolution runs
   ///

@@ -7,7 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../core/constants/path_constants.dart';
 import '../core/constants/stream_constants.dart';
 import '../l10n/app_localizations.dart';
-import '../services/super_resolution/model_downloader.dart';
+import '../services/super_resolution/sr_engine.dart';
 import '../viewmodels/home_viewmodel.dart';
 
 class SettingsDialog extends ConsumerStatefulWidget {
@@ -73,8 +73,11 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final state = ref.watch(homeViewModelProvider);
+    final engine = state.superResolutionEngine;
+    final local = !state.superResolutionOnColab;
+    final unsupported = local && !engine.runsLocally;
     final modelMissing =
-        !state.superResolutionOnColab && !state.superResolutionAvailable;
+        local && engine.runsLocally && !state.superResolutionAvailable;
 
     return AlertDialog(
       title: Text(l10n.settings),
@@ -105,24 +108,59 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
                           contentPadding: EdgeInsets.zero,
                           title: Text(l10n.enableSuperResolution),
                           subtitle: Text(
-                            modelMissing
-                                ? l10n.superResolutionModelMissing
-                                : state.superResolutionOnColab
+                            unsupported
+                                ? l10n.flashSrLocalUnsupported
+                                : modelMissing
+                                ? l10n.superResolutionModelDownloadNote(
+                                    engine.displayName,
+                                    _formatSize(engine.downloadSize),
+                                  )
+                                : !local
                                 ? l10n.superResolutionColabNote
+                                : engine == SrEngine.flashSr
+                                ? l10n.flashSrNote
                                 : l10n.superResolutionNote,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: modelMissing
+                              color: unsupported
                                   ? theme.colorScheme.error
                                   : theme.colorScheme.outline,
                             ),
                           ),
                           value: state.useSuperResolution,
-                          onChanged: (value) {
-                            ref
-                                .read(homeViewModelProvider.notifier)
-                                .setUseSuperResolution(value ?? false);
-                          },
+                          onChanged: state.isBuilding
+                              ? null
+                              : (value) {
+                                  ref
+                                      .read(homeViewModelProvider.notifier)
+                                      .setUseSuperResolution(value ?? false);
+                                },
                         ),
+                        if (state.useSuperResolution)
+                          RadioGroup<SrEngine>(
+                            groupValue: engine,
+                            onChanged: (value) {
+                              if (value == null) return;
+                              ref
+                                  .read(homeViewModelProvider.notifier)
+                                  .setSuperResolutionEngine(value);
+                            },
+                            child: Row(
+                              children: [
+                                Text(
+                                  l10n.superResolutionEngine,
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                                for (final e in SrEngine.values) ...[
+                                  const SizedBox(width: 8),
+                                  Radio<SrEngine>(
+                                    value: e,
+                                    enabled: !state.isBuilding,
+                                  ),
+                                  Text(e.displayName),
+                                ],
+                              ],
+                            ),
+                          ),
                         if (state.useSuperResolution)
                           RadioGroup<bool>(
                             groupValue: state.superResolutionOnColab,
@@ -138,18 +176,21 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
                                   style: theme.textTheme.bodyMedium,
                                 ),
                                 const SizedBox(width: 8),
-                                const Radio<bool>(value: false),
+                                Radio<bool>(
+                                  value: false,
+                                  enabled:
+                                      engine.runsLocally && !state.isBuilding,
+                                ),
                                 Text(l10n.backendLocal),
                                 const SizedBox(width: 8),
-                                const Radio<bool>(value: true),
+                                Radio<bool>(
+                                  value: true,
+                                  enabled: !state.isBuilding,
+                                ),
                                 const Text('Google Colab'),
                               ],
                             ),
                           ),
-                        if (state.useSuperResolution &&
-                            !state.superResolutionOnColab &&
-                            !state.superResolutionAvailable)
-                          _ModelDownloadControls(state: state),
                         // Cache section
                         TextButton.icon(
                           onPressed: () async {
@@ -244,60 +285,6 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
   }
 }
 
-/// Download button, or progress and a cancel button while downloading.
-class _ModelDownloadControls extends ConsumerWidget {
-  final HomeState state;
-
-  const _ModelDownloadControls({required this.state});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final notifier = ref.read(homeViewModelProvider.notifier);
-    final progress = state.modelDownloadProgress;
-    final error = state.modelDownloadError;
-    final size = '${(_modelBytes / 1e6).round()} MB';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (progress == null)
-          TextButton.icon(
-            onPressed: notifier.downloadModel,
-            icon: const Icon(Icons.download),
-            label: Text(l10n.downloadModel(size)),
-          )
-        else
-          Row(
-            children: [
-              Expanded(child: LinearProgressIndicator(value: progress)),
-              const SizedBox(width: 8),
-              Text(
-                l10n.downloadingModel((progress * 100).floor()),
-                style: theme.textTheme.bodySmall,
-              ),
-              TextButton(
-                onPressed: notifier.cancelModelDownload,
-                child: Text(
-                  MaterialLocalizations.of(context).cancelButtonLabel,
-                ),
-              ),
-            ],
-          ),
-        if (error != null)
-          Text(
-            l10n.modelDownloadFailed(error),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          ),
-      ],
-    );
-  }
-
-  static final _modelBytes = ModelDownloader.defaultFiles.fold<int>(
-    0,
-    (n, f) => n + f.size,
-  );
-}
+String _formatSize(int bytes) => bytes >= 1e9
+    ? '${(bytes / 1e9).toStringAsFixed(1)} GB'
+    : '${(bytes / 1e6).round()} MB';

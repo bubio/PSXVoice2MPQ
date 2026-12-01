@@ -5,17 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/di/service_locator.dart';
+import 'services/super_resolution/sr_engine.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SrEngine.detectLocalSupport();
   setupServiceLocator();
   registerExternalLicenses();
 
-  runApp(
-    const ProviderScope(
-      child: PsxMpqConverterApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: PsxMpqConverterApp()));
 }
 
 /// Adds the licenses of bundled native code and the downloadable model, which
@@ -88,10 +86,32 @@ Original weights: https://zenodo.org/records/5600188
 Changes: exported to ONNX and split into three graphs; the low band of the
 output is replaced with the original audio.''',
     );
-    yield LicenseEntryWithLineBreaks(
-      ['ONNX Runtime'],
-      await rootBundle.loadString('third_party/onnxruntime/LICENSE'),
+    // FlashSR and the MLX library downloaded with it on macOS.
+    for (final (package, file) in const [
+      ('FlashSR', 'FlashSR.txt'),
+      ('AudioSR', 'AudioSR-LICENSE.txt'),
+      ('BigVGAN', 'BigVGAN-LICENSE.txt'),
+      ('speech-swift', 'speech-swift-LICENSE.txt'),
+      ('MLX', 'MLX-LICENSE.txt'),
+      (r'{fmt}', 'fmt-LICENSE.txt'),
+      ('nlohmann/json', 'json-LICENSE.txt'),
+      ('metal-cpp', 'metal-cpp-LICENSE.txt'),
+    ]) {
+      yield LicenseEntryWithLineBreaks([
+        package,
+      ], await rootBundle.loadString('third_party/flashsr/$file'));
+    }
+    yield const LicenseEntryWithLineBreaks(
+      ['Diffusers'],
+      '''Diffusers by The HuggingFace Team
+https://github.com/huggingface/diffusers
+
+Parts of the FlashSR code come from Diffusers, licensed under the Apache
+License 2.0 (the full text is in the FlashSR entry).''',
     );
+    yield LicenseEntryWithLineBreaks([
+      'ONNX Runtime',
+    ], await rootBundle.loadString('third_party/onnxruntime/LICENSE'));
     yield LicenseEntryWithLineBreaks(
       ['ONNX Runtime'],
       await rootBundle.loadString(

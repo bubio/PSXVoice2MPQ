@@ -112,7 +112,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String enhancingAudio(String streamName) {
-    return 'Enhancing voices in $streamName with VoiceFixer...';
+    return 'Enhancing voices in $streamName...';
   }
 
   @override
@@ -140,30 +140,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get superResolutionSection => 'Voice enhancement';
 
   @override
-  String get enableSuperResolution => 'Enhance voice quality (VoiceFixer)';
+  String get enableSuperResolution => 'Enhance voice quality';
 
   @override
   String get superResolutionNote =>
       'Converts the 11 kHz voices to 44.1 kHz. This takes a while (about half the audio length on a fast PC; about an hour per language).';
 
   @override
-  String get superResolutionModelMissing =>
-      'The VoiceFixer model is not installed.';
-
-  @override
-  String downloadModel(String size) {
-    return 'Download model ($size)';
+  String superResolutionModelDownloadNote(String model, String size) {
+    return 'The $model model ($size) is downloaded at the start of the first build.';
   }
 
   @override
-  String downloadingModel(int percent) {
-    return 'Downloading model... $percent%';
+  String get superResolutionEngine => 'Model:';
+
+  @override
+  String get flashSrNote =>
+      'Converts the 11 kHz voices to 44.1 kHz on the GPU of a Mac with Apple Silicon (macOS 14 or later). This takes a while (about 2.5 hours per language).';
+
+  @override
+  String get flashSrLocalUnsupported =>
+      'FlashSR runs in the app only on a Mac with Apple Silicon (macOS 14 or later). On this computer, use Google Colab.';
+
+  @override
+  String downloadingModel(String model) {
+    return 'Downloading the $model model...';
   }
 
   @override
-  String modelDownloadFailed(String error) {
-    return 'Download failed: $error';
-  }
+  String get modelDownloadFailed => 'Model download failed';
+
+  @override
+  String get buildCancelled => 'Cancelled';
+
+  @override
+  String get modelDownloadCancelTitle => 'Stop the model download?';
+
+  @override
+  String get modelDownloadCancelMessage =>
+      'You can build without super-resolution, or stop the build. The downloaded part is kept, and the next build continues from there.';
+
+  @override
+  String get continueModelDownload => 'Keep downloading';
+
+  @override
+  String get stopBuild => 'Stop the build';
+
+  @override
+  String get buildWithoutSuperResolution => 'Build without super-resolution';
 
   @override
   String get superResolutionBackend => 'Run on:';

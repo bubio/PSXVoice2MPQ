@@ -111,7 +111,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String enhancingAudio(String streamName) {
-    return 'Förbättrar röster i $streamName med VoiceFixer...';
+    return 'Förbättrar röster i $streamName...';
   }
 
   @override
@@ -139,30 +139,54 @@ class AppLocalizationsSv extends AppLocalizations {
   String get superResolutionSection => 'Röstförbättring';
 
   @override
-  String get enableSuperResolution => 'Förbättra röstkvaliteten (VoiceFixer)';
+  String get enableSuperResolution => 'Förbättra röstkvaliteten';
 
   @override
   String get superResolutionNote =>
       'Konverterar 11 kHz-rösterna till 44,1 kHz. Det tar en stund (ungefär hälften av ljudets längd på en snabb dator, cirka en timme per språk).';
 
   @override
-  String get superResolutionModelMissing =>
-      'VoiceFixer-modellen är inte installerad.';
-
-  @override
-  String downloadModel(String size) {
-    return 'Ladda ned modellen ($size)';
+  String superResolutionModelDownloadNote(String model, String size) {
+    return '$model-modellen ($size) laddas ned när det första bygget startar.';
   }
 
   @override
-  String downloadingModel(int percent) {
-    return 'Laddar ned modellen... $percent %';
+  String get superResolutionEngine => 'Modell:';
+
+  @override
+  String get flashSrNote =>
+      'Konverterar 11 kHz-rösterna till 44,1 kHz på grafikprocessorn i en Mac med Apple Silicon (macOS 14 eller senare). Det tar en stund (cirka 2,5 timmar per språk).';
+
+  @override
+  String get flashSrLocalUnsupported =>
+      'FlashSR körs i appen bara på en Mac med Apple Silicon (macOS 14 eller senare). Använd Google Colab på den här datorn.';
+
+  @override
+  String downloadingModel(String model) {
+    return 'Laddar ned $model-modellen...';
   }
 
   @override
-  String modelDownloadFailed(String error) {
-    return 'Nedladdningen misslyckades: $error';
-  }
+  String get modelDownloadFailed => 'Nedladdningen av modellen misslyckades';
+
+  @override
+  String get buildCancelled => 'Avbrutet';
+
+  @override
+  String get modelDownloadCancelTitle => 'Avbryta nedladdningen av modellen?';
+
+  @override
+  String get modelDownloadCancelMessage =>
+      'Du kan fortsätta utan förbättring eller avbryta bygget. Det som redan laddats ned sparas, och nästa bygge fortsätter därifrån.';
+
+  @override
+  String get continueModelDownload => 'Fortsätt ladda ned';
+
+  @override
+  String get stopBuild => 'Avbryt bygget';
+
+  @override
+  String get buildWithoutSuperResolution => 'Fortsätt utan förbättring';
 
   @override
   String get superResolutionBackend => 'Kör på:';
