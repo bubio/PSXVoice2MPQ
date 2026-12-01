@@ -10,12 +10,21 @@ toolchain=$(xcodebuild -showComponent MetalToolchain 2>/dev/null | sed -n 's/^To
 if [[ -n $toolchain ]]; then
   export TOOLCHAINS=$toolchain
 fi
-swift build -c release --product FlashSRC
-bin=$(swift build -c release --show-bin-path)
+# Only the Swift Build engine compiles MLX's Metal shaders; the older native
+# build system (the default before Xcode 27) leaves out default.metallib.
+swift --version
+build=(swift build -c release --build-system swiftbuild)
+$build --product FlashSRC
+bin=$($build --show-bin-path)
 out=dist/flashsr-mlx
 rm -rf $out && mkdir -p $out
 cp "$bin/libFlashSRC.dylib" $out/
 strip -x $out/libFlashSRC.dylib
 codesign --force --sign - $out/libFlashSRC.dylib
-cp "$bin/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib" $out/mlx.metallib
+metallib="$bin/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib"
+if [[ ! -f $metallib ]]; then
+  echo "error: $metallib was not built (Metal toolchain missing?)" >&2
+  exit 1
+fi
+cp $metallib $out/mlx.metallib
 ls -l $out
