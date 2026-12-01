@@ -13,12 +13,17 @@ fi
 # Only the Swift Build engine compiles MLX's Metal shaders; the older native
 # build system (the default before Xcode 27) leaves out default.metallib.
 swift --version
-build=(swift build -c release --build-system swiftbuild)
+# Apple Silicon only: the app runs FlashSR with MLX on arm64 Macs.
+build=(swift build -c release --build-system swiftbuild --triple arm64-apple-macosx14.0)
 $build --product FlashSRC
 bin=$($build --show-bin-path)
 out=dist/flashsr-mlx
 rm -rf $out && mkdir -p $out
 cp "$bin/libFlashSRC.dylib" $out/
+# Some Xcode versions still build a universal binary; keep the arm64 slice.
+if [[ $(lipo -archs $out/libFlashSRC.dylib) != arm64 ]]; then
+  lipo -thin arm64 $out/libFlashSRC.dylib -output $out/libFlashSRC.dylib
+fi
 strip -x $out/libFlashSRC.dylib
 codesign --force --sign - $out/libFlashSRC.dylib
 metallib="$bin/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib"
@@ -27,4 +32,5 @@ if [[ ! -f $metallib ]]; then
   exit 1
 fi
 cp $metallib $out/mlx.metallib
+lipo -archs $out/libFlashSRC.dylib
 ls -l $out
