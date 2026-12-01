@@ -9,14 +9,10 @@ import 'diablo_progress_bar.dart';
 class BuildProgressIndicator extends StatefulWidget {
   final BuildProgress progress;
 
-  const BuildProgressIndicator({
-    super.key,
-    required this.progress,
-  });
+  const BuildProgressIndicator({super.key, required this.progress});
 
   @override
-  State<BuildProgressIndicator> createState() =>
-      _BuildProgressIndicatorState();
+  State<BuildProgressIndicator> createState() => _BuildProgressIndicatorState();
 }
 
 class _BuildProgressIndicatorState extends State<BuildProgressIndicator> {
@@ -55,6 +51,10 @@ class _BuildProgressIndicatorState extends State<BuildProgressIndicator> {
     final streamName = widget.progress.streamName ?? '';
 
     switch (widget.progress.stepKey) {
+      case BuildStepKey.downloadingModel:
+        return l10n.downloadingModel(streamName);
+      case BuildStepKey.cancelled:
+        return l10n.buildCancelled;
       case BuildStepKey.initializing:
         return l10n.initializing;
       case BuildStepKey.extractingBinaries:
@@ -114,7 +114,9 @@ class _BuildProgressIndicatorState extends State<BuildProgressIndicator> {
         const SizedBox(height: 8),
         if (!hasError && progress.currentFile.isNotEmpty)
           Text(
-            l10n.processing(progress.currentFile),
+            progress.stepKey == BuildStepKey.downloadingModel
+                ? progress.currentFile
+                : l10n.processing(progress.currentFile),
             style: theme.textTheme.bodySmall,
           ),
         if (!hasError && progress.totalFiles > 0)
@@ -124,10 +126,7 @@ class _BuildProgressIndicatorState extends State<BuildProgressIndicator> {
             style: theme.textTheme.bodySmall,
           ),
         if (!hasError && progress.totalFiles == 0)
-          Text(
-            _formatDuration(_elapsed),
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(_formatDuration(_elapsed), style: theme.textTheme.bodySmall),
       ],
     );
   }
@@ -136,10 +135,7 @@ class _BuildProgressIndicatorState extends State<BuildProgressIndicator> {
 class LogViewer extends StatefulWidget {
   final List<String> logs;
 
-  const LogViewer({
-    super.key,
-    required this.logs,
-  });
+  const LogViewer({super.key, required this.logs});
 
   @override
   State<LogViewer> createState() => _LogViewerState();
@@ -192,9 +188,7 @@ class _LogViewerState extends State<LogViewer> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant,
-        ),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: ListView.builder(
         controller: _scrollController,
