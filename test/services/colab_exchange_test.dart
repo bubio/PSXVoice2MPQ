@@ -63,6 +63,7 @@ void main() {
     );
     expect(manifest, {
       'appVersion': '1.2.3',
+      'codeRef': 'v1.2.3',
       'modelId': 'test-model',
       'files': [
         {'name': 'A1.WAV', 'sha256': hash},
@@ -105,6 +106,22 @@ void main() {
     expect(Directory(exchange.cacheDir).existsSync(), isFalse);
   });
 
+  test('export with nothing to send writes no zip', () async {
+    final cached = _wav(0.2, 11025);
+    File(p.join(exchange.cacheDir, '${sha256.convert(cached)}.wav'))
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(_wav(0.2, 44100));
+    final zipPath = write('sr_input.zip', Uint8List(1)); // an earlier export
+
+    final count = await exchange.writeInput(
+      [write('C.WAV', cached)],
+      zipPath,
+      appVersion: '1',
+    );
+    expect(count, 0);
+    expect(File(zipPath).existsSync(), isFalse);
+  });
+
   test('inspectInput counts the exported voices already imported', () async {
     final a = _wav(0.1, 11025);
     final b = _wav(0.2, 11025);
@@ -126,25 +143,52 @@ void main() {
     expect((status.total, status.imported, status.complete), (2, 1, false));
   });
 
-  test('findOutput picks the newest result after the export', () {
-    final downloads = Directory(p.join(dir.path, 'dl'))..createSync();
-    final export = DateTime(2026, 1, 1, 12);
-    File touch(String name, DateTime time) => File(p.join(downloads.path, name))
-      ..writeAsStringSync('')
-      ..setLastModifiedSync(time);
-
-    touch('sr_output.zip', export.subtract(const Duration(hours: 1)));
-    expect(ColabExchange.findOutput([downloads.path], after: export), isNull);
-
-    touch('sr_output (1).zip', export.add(const Duration(minutes: 30)));
-    final newest = touch(
-      'sr_output (2).zip',
-      export.add(const Duration(hours: 1)),
-    );
-    touch('other.zip', export.add(const Duration(hours: 2)));
-    expect(
-      ColabExchange.findOutput([downloads.path, '/no/such/dir'], after: export),
-      newest.path,
-    );
+  test('inspectInput ignores an export for another model', () async {
+    final zipPath = p.join(dir.path, 'sr_input.zip');
+    await ColabExchange(
+      cacheDir: exchange.cacheDir,
+      modelId: 'other-model',
+    ).writeInput([write('A.WAV', _wav(0.1, 11025))], zipPath, appVersion: '1');
+    expect(await exchange.inspectInput(zipPath), isNull);
   });
+
+  test(
+    'findOutput picks the newest result for this model after the export',
+    () {
+      final downloads = Directory(p.join(dir.path, 'dl'))..createSync();
+      final export = DateTime(2026, 1, 1, 12);
+      File touch(String name, DateTime time, {String model = 'test-model'}) {
+        final path = p.join(downloads.path, name);
+        final encoder = ZipFileEncoder()..create(path);
+        encoder.addArchiveFile(
+          ArchiveFile.string('manifest.json', jsonEncode({'modelId': model})),
+        );
+        encoder.closeSync();
+        return File(path)..setLastModifiedSync(time);
+      }
+
+      touch('sr_output.zip', export.subtract(const Duration(hours: 1)));
+      expect(exchange.findOutput([downloads.path], after: export), isNull);
+
+      touch('sr_output (1).zip', export.add(const Duration(minutes: 30)));
+      final newest = touch(
+        'sr_output (2).zip',
+        export.add(const Duration(hours: 1)),
+      );
+      // Newer, but for another model, or not a result at all.
+      touch(
+        'sr_output (3).zip',
+        export.add(const Duration(hours: 2)),
+        model: 'other-model',
+      );
+      touch('other.zip', export.add(const Duration(hours: 2)));
+      File(p.join(downloads.path, 'sr_output (4).zip'))
+        ..writeAsStringSync('broken')
+        ..setLastModifiedSync(export.add(const Duration(hours: 3)));
+      expect(
+        exchange.findOutput([downloads.path, '/no/such/dir'], after: export),
+        newest.path,
+      );
+    },
+  );
 }

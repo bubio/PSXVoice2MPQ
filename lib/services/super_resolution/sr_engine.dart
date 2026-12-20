@@ -20,12 +20,15 @@ enum SrEngine {
 
   /// Name shown in the UI and the build log.
   String get displayName => switch (this) {
-    voiceFixer => 'VoiceFixer',
+    voiceFixer => 'VoiceFixer V2',
     flashSr => 'FlashSR',
   };
 
-  /// Total size of [files].
-  int get downloadSize => files.fold(0, (n, f) => n + f.size);
+  /// Size of the local download on a supported computer.
+  int get downloadSize => switch (this) {
+    voiceFixer => _voiceFixerFiles,
+    flashSr => _flashSrMlxFiles,
+  }.fold(0, (n, f) => n + f.size);
 
   static SrEngine? fromKey(String? key) {
     for (final e in values) {

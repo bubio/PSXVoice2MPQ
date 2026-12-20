@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -15,6 +16,7 @@ import '../services/super_resolution/colab_exchange.dart';
 import '../services/super_resolution/model_downloader.dart';
 import '../services/super_resolution/sr_engine.dart';
 import '../services/super_resolution/super_resolution_service.dart';
+import '../services/work_files.dart' as work_files;
 
 /// Build status enum
 enum BuildStatus { idle, building, completed, error }
@@ -127,6 +129,9 @@ class HomeState {
 
 /// HomeViewModel using Riverpod Notifier
 class HomeViewModel extends Notifier<HomeState> {
+  static const _preparationShare = 0.05;
+  static const _colabBuildStart = 0.95;
+
   final MpqBuilderService _builderService;
   final SettingsService _settingsService;
   final SuperResolutionService _superResolution;
@@ -140,6 +145,7 @@ class HomeViewModel extends Notifier<HomeState> {
 
   /// Result zips already imported, so they are not offered again.
   final _importedResults = <String>{};
+  Future<void>? _clearingWorkFiles;
 
   /// Creates the downloader for an engine's model (replaced in tests).
   final ModelDownloader Function(SrEngine engine, String modelDir)
@@ -184,23 +190,76 @@ class HomeViewModel extends Notifier<HomeState> {
   /// the Downloads and output folders.
   Future<void> refreshColabStatus() async {
     final output = state.outputPath;
+    final assets = state.assetsPath;
     final exchange = _colabExchange();
     final input = output.isEmpty
         ? null
         : await exchange.inspectInput(
             p.join(output, ColabExchange.inputZipName),
+            assetsPath: assets,
           );
+    if (!ref.mounted ||
+        output != state.outputPath ||
+        assets != state.assetsPath ||
+        exchange.modelId != _superResolution.engine.modelId) {
+      return;
+    }
     String? result;
     if (input != null && !input.complete) {
-      result = ColabExchange.findOutput([
+      result = exchange.findOutput([
         ?ColabExchange.downloadsDir(),
         output,
       ], after: input.modified);
       if (_importedResults.contains(result)) result = null;
     }
-    if (output == state.outputPath) {
-      state = state.copyWith(colab: (input, result));
+    state = state.copyWith(colab: (input, result));
+    final progress = state.progress;
+    if (progress?.stepKey == BuildStepKey.waitingForColab) {
+      if (input == null || input.total == 0) {
+        state = state.copyWith(clearProgress: true);
+      } else {
+        _showColabProgress(input, logs: progress!.logs);
+      }
     }
+  }
+
+  /// Resumes an existing export using the latest ZIP and cache state.
+  Future<bool> resumeColab() async {
+    await refreshColabStatus();
+    if (!ref.mounted ||
+        !state.canBuild ||
+        state.superResolutionMode != SuperResolutionMode.colab) {
+      return false;
+    }
+    final input = state.colabInput;
+    if (input == null || input.total == 0) return false;
+    final progress = state.progress;
+    _showColabProgress(
+      input,
+      logs: progress?.stepKey == BuildStepKey.waitingForColab
+          ? progress!.logs
+          : const [],
+    );
+    return true;
+  }
+
+  void _showColabProgress(
+    ColabInputStatus input, {
+    required List<String> logs,
+  }) {
+    state = state.copyWith(
+      progress: BuildProgress(
+        currentStep: '',
+        stepKey: BuildStepKey.waitingForColab,
+        percentage:
+            _preparationShare +
+            (_colabBuildStart - _preparationShare) *
+                (input.imported / input.total).clamp(0.0, 1.0),
+        totalFiles: input.total,
+        processedFiles: input.imported,
+        logs: logs,
+      ),
+    );
   }
 
   Future<void> setUseSuperResolution(bool value) async {
@@ -240,17 +299,32 @@ class HomeViewModel extends Notifier<HomeState> {
   }
 
   /// Writes the voices that still need super-resolution to `sr_input.zip`
-  /// in the output folder, for the Colab notebook.
-  Future<void> exportForColab() async {
-    if (!state.canBuild) return;
+  /// in the output folder, for the Colab notebook. Returns the number of
+  /// voices written (0: nothing left to enhance, no zip), or null if the
+  /// export failed or was cancelled.
+  Future<int?> exportForColab() async {
+    if (!state.canBuild) return null;
     final info = await PackageInfo.fromPlatform();
+    final done = Completer<void>();
     _listenToBuild(
       _builderService.exportForColab(
         state.assetsPath,
         state.outputPath,
         appVersion: info.version,
       ),
+      onDone: () {
+        if (!done.isCompleted) done.complete();
+      },
+      progressEnd: _preparationShare,
     );
+    await done.future;
+    if (!ref.mounted || state.status != BuildStatus.completed) return null;
+    await refreshColabStatus();
+    if (!ref.mounted) return null;
+    final input = state.colabInput;
+    if (input == null || input.total == 0) return 0;
+    _showColabProgress(input, logs: state.progress!.logs);
+    return input.total;
   }
 
   /// Copies the results in the notebook's `sr_output.zip` into the cache and
@@ -263,12 +337,42 @@ class HomeViewModel extends Notifier<HomeState> {
     return count;
   }
 
+  /// Deletes the intermediate files of every build (see [clearWorkFiles]),
+  /// so the next build or Colab export starts over.
+  Future<void> clearWorkFiles() => _clearingWorkFiles ??= _clearWorkFiles()
+      .whenComplete(() => _clearingWorkFiles = null);
+
+  Future<void> _clearWorkFiles() async {
+    await work_files.clearWorkFiles(
+      cacheDir: PathConstants.getCacheDir(),
+      modelsDir: p.join(PathConstants.getAppDataDir(), 'models'),
+      tempDir: Directory.systemTemp.path,
+      colabDirs: [
+        if (state.outputPath.isNotEmpty) state.outputPath,
+        ?ColabExchange.downloadsDir(),
+      ],
+    );
+    if (!ref.mounted) return;
+    _importedResults.clear();
+    await refreshColabStatus();
+  }
+
   void setAssetsPath(String path) {
-    state = state.copyWith(assetsPath: path);
+    if (path == state.assetsPath) return;
+    state = state.copyWith(
+      assetsPath: path,
+      colab: (null, null),
+      clearProgress: state.progress?.stepKey == BuildStepKey.waitingForColab,
+    );
   }
 
   void setOutputPath(String path) {
-    state = state.copyWith(outputPath: path);
+    if (path == state.outputPath) return;
+    state = state.copyWith(
+      outputPath: path,
+      colab: (null, null),
+      clearProgress: state.progress?.stepKey == BuildStepKey.waitingForColab,
+    );
     refreshColabStatus();
   }
 
@@ -282,13 +386,20 @@ class HomeViewModel extends Notifier<HomeState> {
     if (!state.canBuild) return;
     _stop = null;
     var mode = state.superResolutionMode;
-    var downloadLogs = const <String>[];
+    var priorLogs = const <String>[];
+    var progressStart = 0.0;
+    if (mode == SuperResolutionMode.colab &&
+        state.progress?.stepKey == BuildStepKey.waitingForColab) {
+      progressStart = _colabBuildStart;
+      priorLogs = state.progress!.logs;
+    }
     if (mode == SuperResolutionMode.local &&
         !_superResolution.isModelInstalled) {
       final downloaded = await _downloadModel();
       if (downloaded == null) return;
       if (!downloaded) mode = SuperResolutionMode.off;
-      downloadLogs = state.progress!.logs;
+      priorLogs = state.progress!.logs;
+      progressStart = state.progress!.percentage;
     }
     _listenToBuild(
       _builderService.build(
@@ -296,7 +407,8 @@ class HomeViewModel extends Notifier<HomeState> {
         state.outputPath,
         superResolution: mode,
       ),
-      logs: downloadLogs,
+      logs: priorLogs,
+      progressStart: progressStart,
     );
   }
 
@@ -324,7 +436,7 @@ class HomeViewModel extends Notifier<HomeState> {
       await downloader.download(
         onProgress: (v) => state = state.copyWith(
           progress: progress = progress.copyWith(
-            percentage: v,
+            percentage: v * _preparationShare,
             currentFile: _downloadSize((v * total).round(), total),
           ),
         ),
@@ -394,9 +506,13 @@ class HomeViewModel extends Notifier<HomeState> {
     );
   }
 
+  /// [onDone] runs when the build has finished, failed or been cancelled.
   void _listenToBuild(
     Stream<BuildProgress> stream, {
     List<String> logs = const [],
+    void Function()? onDone,
+    double progressStart = 0.0,
+    double progressEnd = 1.0,
   }) {
     _stop = null;
     state = state.copyWith(
@@ -405,6 +521,7 @@ class HomeViewModel extends Notifier<HomeState> {
         currentStep: '',
         stepKey: BuildStepKey.initializing,
         logs: logs,
+        percentage: progressStart,
       ),
     );
 
@@ -412,9 +529,12 @@ class HomeViewModel extends Notifier<HomeState> {
     _buildSubscription = stream.listen(
       (progress) {
         state = state.copyWith(
-          progress: logs.isEmpty
-              ? progress
-              : progress.copyWith(logs: [...logs, ...progress.logs]),
+          progress: progress.copyWith(
+            logs: logs.isEmpty ? null : [...logs, ...progress.logs],
+            percentage:
+                progressStart +
+                (progressEnd - progressStart) * progress.percentage,
+          ),
         );
       },
       onDone: () {
@@ -427,6 +547,7 @@ class HomeViewModel extends Notifier<HomeState> {
               isComplete: true,
             ),
           );
+          onDone?.call();
           return;
         }
         final hasError =
@@ -435,6 +556,7 @@ class HomeViewModel extends Notifier<HomeState> {
           status: hasError ? BuildStatus.error : BuildStatus.completed,
         );
         refreshColabStatus();
+        onDone?.call();
       },
       onError: (error) {
         state = state.copyWith(
@@ -444,6 +566,7 @@ class HomeViewModel extends Notifier<HomeState> {
             isComplete: true,
           ),
         );
+        onDone?.call();
       },
     );
   }

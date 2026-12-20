@@ -13,6 +13,7 @@ import 'package:psxvoice2mpq/services/super_resolution/wav_io.dart';
 import 'package:psxvoice2mpq/viewmodels/home_viewmodel.dart';
 import 'package:psxvoice2mpq/views/home_view.dart';
 import 'package:psxvoice2mpq/widgets/folder_selector.dart';
+import 'package:psxvoice2mpq/widgets/settings_dialog.dart';
 
 import '../test/support/synthetic_stream.dart';
 
@@ -82,7 +83,7 @@ void main() {
       await _screenshot(tester, '1_settings');
 
       if (!state().useSuperResolution) {
-        await tester.tap(find.byType(CheckboxListTile));
+        await tester.tap(find.byType(Switch));
         await tester.pumpAndSettle();
       }
       if (state().superResolutionEngine != SrEngine.voiceFixer) {
@@ -90,16 +91,18 @@ void main() {
         await tester.pumpAndSettle();
       }
       if (state().superResolutionOnColab) {
-        await tester.tap(find.byType(Radio<bool>).first);
+        final local = find.byType(Radio<bool>).first;
+        await tester.ensureVisible(local);
+        await tester.tap(local);
         await tester.pumpAndSettle();
       }
       final modelMissing = !state().superResolutionAvailable;
       expect(state().superResolutionActive, isTrue);
       await _screenshot(tester, '2_enabled');
       final close = MaterialLocalizations.of(
-        tester.element(find.byType(AlertDialog)),
+        tester.element(find.byType(SettingsDialog)),
       ).closeButtonLabel;
-      await tester.tap(find.widgetWithText(TextButton, close));
+      await tester.tap(find.widgetWithText(FilledButton, close));
       await tester.pumpAndSettle();
 
       // Start from an empty cache so the files below come from this build.
@@ -119,7 +122,9 @@ void main() {
         // The build downloads the missing model first.
         await _pumpUntil(
           tester,
-          () => (state().progress?.percentage ?? 0) > 0.05,
+          () =>
+              state().isDownloadingModel &&
+              (state().progress?.percentage ?? 0) > 0,
           const Duration(minutes: 5),
           'Download start',
         );

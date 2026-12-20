@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
@@ -33,6 +35,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
   late final TextEditingController _assetsPathController;
   late final TextEditingController _outputPathController;
   late final AppLifecycleListener _lifecycle;
+  bool _startingColab = false;
 
   @override
   void initState() {
@@ -135,6 +138,30 @@ class _HomeViewState extends ConsumerState<HomeView> {
     } catch (e) {
       _showErrorDialog(l10n.errorFilePicker, e.toString());
       return null;
+    }
+  }
+
+  /// Resumes an existing export or prepares a new one. Only a new export
+  /// opens the notebook automatically.
+  Future<void> _startColab() async {
+    if (_startingColab) return;
+    _startingColab = true;
+    final notifier = ref.read(homeViewModelProvider.notifier);
+    try {
+      final resume = await notifier.resumeColab();
+      if (!mounted) return;
+      if (!resume) {
+        final count = await notifier.exportForColab();
+        if (count == null || !mounted) return;
+        if (count == 0) {
+          await notifier.startBuild();
+          return;
+        }
+        unawaited(_openColabNotebook());
+      }
+      await _openColabWizard();
+    } finally {
+      _startingColab = false;
     }
   }
 
@@ -296,78 +323,43 @@ class _HomeViewState extends ConsumerState<HomeView> {
                     !state.isBuilding;
                 final colab =
                     state.useSuperResolution && state.superResolutionOnColab;
-                final colabInput = state.colabInput;
-                final button = DiabloButton(
-                  key: Key(colab ? 'colabStartButton' : 'buildButton'),
-                  onPressed: !canBuild
+                // While building, the same button cancels the build.
+                return DiabloButton(
+                  key: Key(
+                    state.isBuilding
+                        ? 'cancelBuildButton'
+                        : colab
+                        ? 'colabStartButton'
+                        : 'buildButton',
+                  ),
+                  onPressed: state.isBuilding
+                      ? _cancelBuild
+                      : !canBuild
                       ? null
                       : colab
-                      ? _openColabWizard
+                      ? _startColab
                       : _startBuild,
                   height: 40,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (state.isBuilding)
-                        const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Color(0xFFD4C4A0),
-                          ),
-                        )
-                      else
-                        const Icon(Icons.build, size: 18, color: Colors.white),
+                      Icon(
+                        state.isBuilding ? Icons.close : Icons.build,
+                        size: 18,
+                        color: Colors.white,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         state.isBuilding
-                            ? l10n.building
+                            ? MaterialLocalizations.of(context)
+                                  .cancelButtonLabel
                             : colab
                             ? l10n.colabStart
                             : l10n.buildMpq,
                       ),
                     ],
                   ),
-                );
-                if (state.isBuilding) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      button,
-                      Center(
-                        child: TextButton(
-                          key: const Key('cancelBuildButton'),
-                          onPressed: _cancelBuild,
-                          child: Text(
-                            MaterialLocalizations.of(context).cancelButtonLabel,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                }
-                if (!colab ||
-                    colabInput == null ||
-                    colabInput.total == 0 ||
-                    colabInput.complete) {
-                  return button;
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    button,
-                    Center(
-                      child: TextButton(
-                        onPressed: canBuild ? _startBuild : null,
-                        child: Text(
-                          '${l10n.colabStep3Imported(colabInput.imported, colabInput.total)}'
-                          ' · ${l10n.buildWithoutImport}',
-                        ),
-                      ),
-                    ),
-                  ],
                 );
               },
             ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -12,6 +13,7 @@ import 'dstream_extractor.dart';
 import 'process_runner.dart';
 import 'stormlib_service.dart';
 import 'super_resolution/colab_exchange.dart';
+import 'super_resolution/sr_engine.dart';
 import 'super_resolution/super_resolution_service.dart';
 import 'vag_to_wav_converter.dart';
 
@@ -188,11 +190,18 @@ class MpqBuilderService {
       );
 
       // Step 4: Process each STREAM*.DIR
-      // Steps: extract + vag conversion + [super-resolution] + [mp3] + mpq
       final enhancing = superResolution != SuperResolutionMode.off;
-      final stepsPerStream = exporting ? 2 : 3 + (enhancing ? 1 : 0);
-      int totalSteps = streamDirs.length * stepsPerStream;
-      int currentStepNum = 0;
+      final baseSteps = exporting ? 2 : 3 + (useMp3 ? 1 : 0);
+      // Local inference dominates the runtime, especially with FlashSR.
+      final enhanceSteps = switch (superResolution) {
+        SuperResolutionMode.off => 0,
+        SuperResolutionMode.colab => 1,
+        SuperResolutionMode.local =>
+          baseSteps * (_superResolution.engine == SrEngine.flashSr ? 19 : 9),
+      };
+      final stepsPerStream = baseSteps + enhanceSteps;
+      final totalSteps = streamDirs.length * stepsPerStream;
+      var currentStepNum = 0;
 
       for (final streamDir in streamDirs) {
         if (_cancelled) break;
@@ -330,7 +339,12 @@ class MpqBuilderService {
             }
           }
 
-          yield progress = progress.copyWith(processedFiles: processedCount);
+          yield progress = progress.copyWith(
+            processedFiles: processedCount,
+            percentage:
+                (currentStepNum + processedCount / vagFiles.length) /
+                totalSteps,
+          );
         }
 
         if (vagConversionErrors.isNotEmpty) {
@@ -367,12 +381,12 @@ class MpqBuilderService {
             mapSourceFiles: mapSourceFiles,
             progress: progress,
             cacheOnly: superResolution == SuperResolutionMode.colab,
+            progressSpan: enhanceSteps / totalSteps,
             onProgress: (p) => progress = p,
           );
-
-          currentStepNum++;
           if (_cancelled) break;
         }
+        currentStepNum += enhanceSteps;
 
         // Convert WAV to MP3 if lame or ffmpeg is available (parallel processing)
         if (useMp3) {
@@ -463,6 +477,9 @@ class MpqBuilderService {
 
             yield progress = progress.copyWith(
               processedFiles: mp3ProcessedCount,
+              percentage:
+                  (currentStepNum + mp3ProcessedCount / wavFiles.length) /
+                  totalSteps,
             );
           }
 
@@ -475,6 +492,7 @@ class MpqBuilderService {
           yield progress = progress.addLog(
             'Converted ${wavFiles.length} WAV files to MP3.',
           );
+          currentStepNum++;
         }
 
         if (_cancelled) break;
@@ -618,10 +636,16 @@ class MpqBuilderService {
 
       if (exporting && !_cancelled) {
         final zipPath = p.join(outputPath, ColabExchange.inputZipName);
-        final count = await ColabExchange(
-          cacheDir: _superResolution.cacheDir,
-          modelId: _superResolution.engine.modelId,
-        ).writeInput(colabWavs, zipPath, appVersion: colabExportVersion);
+        final count =
+            await ColabExchange(
+              cacheDir: _superResolution.cacheDir,
+              modelId: _superResolution.engine.modelId,
+            ).writeInput(
+              colabWavs,
+              zipPath,
+              appVersion: colabExportVersion,
+              assetsPath: ps1AssetsPath,
+            );
         yield progress = progress.addLog(
           'Wrote $count files (not yet super-resolved) to $zipPath',
         );
@@ -657,6 +681,7 @@ class MpqBuilderService {
     required Set<String> mapSourceFiles,
     required BuildProgress progress,
     required bool cacheOnly,
+    required double progressSpan,
     required void Function(BuildProgress) onProgress,
   }) async* {
     final wavFiles = await streamWorkDir
@@ -680,6 +705,9 @@ class MpqBuilderService {
     var processed = 0;
     var fromCache = 0;
     var notCached = 0;
+    final progressStart = progress.percentage;
+    int? beforeFlashSr;
+    var completed = 0.0;
     await for (final event in _superResolution.enhance(
       wavFiles,
       cacheOnly: cacheOnly,
@@ -688,34 +716,44 @@ class MpqBuilderService {
         SuperResolutionFileEvent(:final index) => p.basename(wavFiles[index]),
         SuperResolutionStageProgress() => '',
       };
+      var inFlight = 0.0;
       switch (event) {
         case SuperResolutionStageProgress(
           :final stage,
           :final done,
           :final total,
         ):
+          final before = beforeFlashSr ??= processed;
+          completed = math.max(
+            completed,
+            before + (wavFiles.length - before) * event.fraction,
+          );
           if (done == 0) {
             progress = progress.addLog('FlashSR ${stage.name}: $total windows');
           }
-          yield progress = progress.copyWith(
+          progress = progress.copyWith(
             currentFile: 'FlashSR ${stage.name} $done/$total',
           );
-        case SuperResolutionProgress():
-          yield progress = progress.copyWith(currentFile: name);
+        case SuperResolutionProgress(:final fraction):
+          inFlight = fraction;
+          progress = progress.copyWith(currentFile: name);
         case SuperResolutionDone(:final cached):
           processed++;
           if (cached) fromCache++;
-          yield progress = progress.copyWith(processedFiles: processed);
         case SuperResolutionNotCached():
           processed++;
           notCached++;
-          yield progress = progress.copyWith(processedFiles: processed);
         case SuperResolutionSkipped(:final reason):
           processed++;
-          yield progress = progress
-              .copyWith(processedFiles: processed)
-              .addLog('Super-resolution skipped $name: $reason');
+          progress = progress.addLog('Super-resolution skipped $name: $reason');
       }
+      completed = math.max(completed, processed + inFlight);
+      yield progress = progress.copyWith(
+        processedFiles: processed,
+        percentage:
+            progressStart +
+            progressSpan * (completed / wavFiles.length).clamp(0.0, 1.0),
+      );
       onProgress(progress);
     }
 

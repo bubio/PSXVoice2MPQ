@@ -24,10 +24,6 @@
   "@buildMpq": {
     "description": "Build button label"
   },
-  "building": "Building...",
-  "@building": {
-    "description": "Building in progress label"
-  },
   "browse": "Browse",
   "@browse": {
     "description": "Browse button label"
@@ -182,6 +178,10 @@
   "@cacheCleared": {
     "description": "Message shown after cache is cleared"
   },
+  "cacheClearFailed": "Could not clear the cache",
+  "@cacheClearFailed": {
+    "description": "Message shown when clearing the cache fails"
+  },
   "version": "Version",
   "@version": {
     "description": "Version label in settings"
@@ -214,10 +214,25 @@
       "size": {"type": "String", "example": "2.6 GB"}
     }
   },
-  "superResolutionEngine": "Model:",
+  "superResolutionEngine": "Model",
   "@superResolutionEngine": {
     "description": "Label before the choice of super-resolution model"
   },
+  "settingsSpeedPriority": "Faster processing",
+  "settingsQualityPriority": "Finer audio detail",
+  "settingsProcessingLoad": "Processing load",
+  "settingsLocalModel": "Local model",
+  "settingsVoiceFixerLoad": "Lighter",
+  "settingsFlashSrLoad": "Heavier",
+  "settingsBackendCpu": "Runs on the CPU",
+  "settingsBackendMlx": "Runs on the GPU with MLX",
+  "settingsBackendColab": "Cloud GPU in the browser",
+  "settingsBackendGpuRequired": "FlashSR needs a supported GPU",
+  "settingsBackendAccountRequired": "A Google Account is required",
+  "settingsStorage": "Cache",
+  "settingsCacheDescription": "Clear enhanced audio and temporary build files.",
+  "settingsApp": "App",
+  "settingsFirstBuildDownload": "The model downloads automatically on the first build.",
   "flashSrNote": "Converts the 11 kHz voices to 44.1 kHz on the GPU of a Mac with Apple Silicon (macOS 14 or later). This takes a while (about 2.5 hours per language).",
   "@flashSrNote": {
     "description": "Note about FlashSR in the app: where it runs and how long it takes"
@@ -249,7 +264,7 @@
   "@stopBuild": {"description": "Stops the build"},
   "buildWithoutSuperResolution": "Build without super-resolution",
   "@buildWithoutSuperResolution": {"description": "Stops the model download and builds without super-resolution"},
-  "superResolutionBackend": "Run on:",
+  "superResolutionBackend": "Run on",
   "@superResolutionBackend": {
     "description": "Label before the choice of where super-resolution runs"
   },
@@ -280,32 +295,6 @@
         "example": "manifest.json not found"
       }
     }
-  },
-  "colabStep1Title": "Export the voices",
-  "@colabStep1Title": {
-    "description": "Colab step 1 title"
-  },
-  "colabStep1Done": "Exported {count} voices: {path}",
-  "@colabStep1Done": {
-    "description": "Colab step 1 result",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "732"
-      },
-      "path": {
-        "type": "String",
-        "example": "/out/sr_input.zip"
-      }
-    }
-  },
-  "colabStep1Nothing": "All voices are already enhanced. Build in step 3.",
-  "@colabStep1Nothing": {
-    "description": "Colab step 1 result when nothing needs Colab"
-  },
-  "colabExport": "Export",
-  "@colabExport": {
-    "description": "Colab step 1 button"
   },
   "openFolder": "Open folder",
   "@openFolder": {
@@ -359,10 +348,6 @@
   "@chooseOtherFile": {
     "description": "Colab step 3 link to pick a different result file"
   },
-  "buildWithoutImport": "Build without importing (voices not enhanced keep the original quality)",
-  "@buildWithoutImport": {
-    "description": "Colab step 3 link to build with whatever is already imported"
-  },
   "colabStart": "Enhance on Colab and build…",
   "@colabStart": {
     "description": "Main button in Colab mode; opens the step-by-step dialog"
@@ -371,7 +356,7 @@
   "@colabWizardTitle": {
     "description": "Title of the Colab dialog"
   },
-  "colabStepOf": "Step {step} of 3",
+  "colabStepOf": "Step {step} of 2",
   "@colabStepOf": {
     "description": "Position in the Colab dialog",
     "placeholders": {
@@ -381,18 +366,6 @@
       }
     }
   },
-  "colabStep1Explain": "Collects the voices that still need enhancing into sr_input.zip in the output folder. You will upload this file to Colab in the next step.",
-  "@colabStep1Explain": {
-    "description": "Colab step 1 explanation"
-  },
-  "colabExporting": "Exporting…",
-  "@colabExporting": {
-    "description": "Shown while exporting"
-  },
-  "colabReexport": "Export again",
-  "@colabReexport": {
-    "description": "Button to redo the export"
-  },
   "colabStep2Open": "Press \"Open Colab\" below.",
   "@colabStep2Open": {
     "description": "Colab step 2, item 1"
@@ -401,7 +374,7 @@
   "@colabStep2Run": {
     "description": "Colab step 2, item 2"
   },
-  "colabStep2Upload": "When asked for a file, choose sr_input.zip in the output folder.",
+  "colabStep2Upload": "A small \"Choose Files\" button appears under the first cell (Input). Click it and choose sr_input.zip in the output folder.",
   "@colabStep2Upload": {
     "description": "Colab step 2, item 3"
   },

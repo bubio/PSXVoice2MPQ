@@ -140,12 +140,6 @@ abstract class AppLocalizations {
   /// **'Build MPQ'**
   String get buildMpq;
 
-  /// Building in progress label
-  ///
-  /// In en, this message translates to:
-  /// **'Building...'**
-  String get building;
-
   /// Browse button label
   ///
   /// In en, this message translates to:
@@ -308,6 +302,12 @@ abstract class AppLocalizations {
   /// **'Cache cleared'**
   String get cacheCleared;
 
+  /// Message shown when clearing the cache fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not clear the cache'**
+  String get cacheClearFailed;
+
   /// Version label in settings
   ///
   /// In en, this message translates to:
@@ -353,8 +353,98 @@ abstract class AppLocalizations {
   /// Label before the choice of super-resolution model
   ///
   /// In en, this message translates to:
-  /// **'Model:'**
+  /// **'Model'**
   String get superResolutionEngine;
+
+  /// No description provided for @settingsSpeedPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster processing'**
+  String get settingsSpeedPriority;
+
+  /// No description provided for @settingsQualityPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Finer audio detail'**
+  String get settingsQualityPriority;
+
+  /// No description provided for @settingsProcessingLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing load'**
+  String get settingsProcessingLoad;
+
+  /// No description provided for @settingsLocalModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model'**
+  String get settingsLocalModel;
+
+  /// No description provided for @settingsVoiceFixerLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighter'**
+  String get settingsVoiceFixerLoad;
+
+  /// No description provided for @settingsFlashSrLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavier'**
+  String get settingsFlashSrLoad;
+
+  /// No description provided for @settingsBackendCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on the CPU'**
+  String get settingsBackendCpu;
+
+  /// No description provided for @settingsBackendMlx.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on the GPU with MLX'**
+  String get settingsBackendMlx;
+
+  /// No description provided for @settingsBackendColab.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud GPU in the browser'**
+  String get settingsBackendColab;
+
+  /// No description provided for @settingsBackendGpuRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'FlashSR needs a supported GPU'**
+  String get settingsBackendGpuRequired;
+
+  /// No description provided for @settingsBackendAccountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A Google Account is required'**
+  String get settingsBackendAccountRequired;
+
+  /// No description provided for @settingsStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache'**
+  String get settingsStorage;
+
+  /// No description provided for @settingsCacheDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear enhanced audio and temporary build files.'**
+  String get settingsCacheDescription;
+
+  /// No description provided for @settingsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get settingsApp;
+
+  /// No description provided for @settingsFirstBuildDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The model downloads automatically on the first build.'**
+  String get settingsFirstBuildDownload;
 
   /// Note about FlashSR in the app: where it runs and how long it takes
   ///
@@ -419,7 +509,7 @@ abstract class AppLocalizations {
   /// Label before the choice of where super-resolution runs
   ///
   /// In en, this message translates to:
-  /// **'Run on:'**
+  /// **'Run on'**
   String get superResolutionBackend;
 
   /// Option: run super-resolution on this computer
@@ -445,30 +535,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import failed: {error}'**
   String colabImportFailed(String error);
-
-  /// Colab step 1 title
-  ///
-  /// In en, this message translates to:
-  /// **'Export the voices'**
-  String get colabStep1Title;
-
-  /// Colab step 1 result
-  ///
-  /// In en, this message translates to:
-  /// **'Exported {count} voices: {path}'**
-  String colabStep1Done(int count, String path);
-
-  /// Colab step 1 result when nothing needs Colab
-  ///
-  /// In en, this message translates to:
-  /// **'All voices are already enhanced. Build in step 3.'**
-  String get colabStep1Nothing;
-
-  /// Colab step 1 button
-  ///
-  /// In en, this message translates to:
-  /// **'Export'**
-  String get colabExport;
 
   /// Opens the folder in the file manager
   ///
@@ -524,12 +590,6 @@ abstract class AppLocalizations {
   /// **'Choose another file'**
   String get chooseOtherFile;
 
-  /// Colab step 3 link to build with whatever is already imported
-  ///
-  /// In en, this message translates to:
-  /// **'Build without importing (voices not enhanced keep the original quality)'**
-  String get buildWithoutImport;
-
   /// Main button in Colab mode; opens the step-by-step dialog
   ///
   /// In en, this message translates to:
@@ -545,26 +605,8 @@ abstract class AppLocalizations {
   /// Position in the Colab dialog
   ///
   /// In en, this message translates to:
-  /// **'Step {step} of 3'**
+  /// **'Step {step} of 2'**
   String colabStepOf(int step);
-
-  /// Colab step 1 explanation
-  ///
-  /// In en, this message translates to:
-  /// **'Collects the voices that still need enhancing into sr_input.zip in the output folder. You will upload this file to Colab in the next step.'**
-  String get colabStep1Explain;
-
-  /// Shown while exporting
-  ///
-  /// In en, this message translates to:
-  /// **'Exporting…'**
-  String get colabExporting;
-
-  /// Button to redo the export
-  ///
-  /// In en, this message translates to:
-  /// **'Export again'**
-  String get colabReexport;
 
   /// Colab step 2, item 1
   ///
@@ -581,7 +623,7 @@ abstract class AppLocalizations {
   /// Colab step 2, item 3
   ///
   /// In en, this message translates to:
-  /// **'When asked for a file, choose sr_input.zip in the output folder.'**
+  /// **'A small \"Choose Files\" button appears under the first cell (Input). Click it and choose sr_input.zip in the output folder.'**
   String get colabStep2Upload;
 
   /// Colab step 2, item 4

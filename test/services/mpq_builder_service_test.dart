@@ -11,6 +11,7 @@ import 'package:psxvoice2mpq/services/mpq_builder_service.dart';
 import 'package:psxvoice2mpq/services/process_runner.dart';
 import 'package:psxvoice2mpq/services/stormlib_service.dart';
 import 'package:psxvoice2mpq/services/super_resolution/colab_exchange.dart';
+import 'package:psxvoice2mpq/services/super_resolution/flash_sr.dart';
 import 'package:psxvoice2mpq/services/super_resolution/sr_engine.dart';
 import 'package:psxvoice2mpq/services/super_resolution/super_resolution_service.dart';
 import 'package:psxvoice2mpq/services/super_resolution/wav_io.dart';
@@ -52,6 +53,30 @@ class _RecordingStormLibService extends StormLibService {
             .readAsBytesSync(),
     };
     return MpqCreateResult.success(mpqPath);
+  }
+}
+
+class _ProgressSuperResolution extends SuperResolutionService {
+  _ProgressSuperResolution(SrEngine engine) : super(engine: engine);
+
+  @override
+  Stream<SuperResolutionEvent> enhance(
+    List<String> wavPaths, {
+    bool cacheOnly = false,
+  }) async* {
+    if (engine == SrEngine.flashSr) {
+      for (final stage in FlashSrStage.values) {
+        yield SuperResolutionStageProgress(stage, 0, 2);
+        yield SuperResolutionStageProgress(stage, 1, 2);
+        yield SuperResolutionStageProgress(stage, 2, 2);
+      }
+    }
+    for (var i = 0; i < wavPaths.length; i++) {
+      if (engine == SrEngine.voiceFixer) {
+        yield SuperResolutionProgress(i, 0.5);
+      }
+      yield SuperResolutionDone(i, cached: false);
+    }
   }
 }
 
@@ -107,6 +132,47 @@ void main() {
         expect(wav.length, greaterThan(44 + 1000));
       }
     });
+
+    for (final engine in SrEngine.values) {
+      test(
+        '${engine.displayName} advances the overall bar during inference',
+        () async {
+          final updates =
+              await MpqBuilderService(
+                    processRunner: _NoToolsProcessRunner(),
+                    stormLibService: stormLib,
+                    superResolutionService: _ProgressSuperResolution(engine),
+                  )
+                  .build(
+                    inputDir.path,
+                    outputDir.path,
+                    superResolution: SuperResolutionMode.local,
+                  )
+                  .toList();
+
+          final enhancing = updates
+              .where((p) => p.stepKey == BuildStepKey.enhancingAudio)
+              .toList();
+          expect(enhancing.first.percentage, lessThan(0.1));
+          expect(enhancing.last.percentage, greaterThan(0.9));
+          expect(
+            enhancing.any(
+              (p) =>
+                  p.percentage > enhancing.first.percentage &&
+                  p.processedFiles == 0,
+            ),
+            isTrue,
+          );
+          for (var i = 1; i < updates.length; i++) {
+            expect(
+              updates[i].percentage + 1e-12,
+              greaterThanOrEqualTo(updates[i - 1].percentage),
+            );
+          }
+          expect(updates.last.percentage, 1.0);
+        },
+      );
+    }
 
     test('Colab round trip: export, import the result, build', () async {
       final exported = await service

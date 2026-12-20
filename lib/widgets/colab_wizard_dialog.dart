@@ -5,13 +5,13 @@ import 'package:path/path.dart' as p;
 import '../l10n/app_localizations.dart';
 import '../viewmodels/home_viewmodel.dart';
 
-/// Walks the user through super-resolution on Google Colab one step per
-/// page: export `sr_input.zip`, run the notebook in the browser, then import
-/// `sr_output.zip` and build.
+/// The Colab steps left after the app has exported `sr_input.zip`: run the
+/// notebook in the browser (step 1), then import `sr_output.zip` and build
+/// (step 2).
 ///
-/// Colab cannot be driven from the app, so the middle step is instructions
-/// for the browser. The dialog opens at the first unfinished step and pops
-/// with the number of imported voices when it starts the build.
+/// Colab cannot be driven from the app, so step 1 is instructions for the
+/// browser. The dialog opens at step 2 if the result is already there, and
+/// pops with the number of imported voices when it starts the build.
 class ColabWizardDialog extends ConsumerStatefulWidget {
   final VoidCallback onOpenColab;
   final ValueChanged<String> onOpenFolder;
@@ -31,8 +31,8 @@ class ColabWizardDialog extends ConsumerStatefulWidget {
 }
 
 class _ColabWizardDialogState extends ConsumerState<ColabWizardDialog> {
+  /// 0: run the notebook, 1: import and build.
   late int _page;
-  bool _exporting = false;
   bool _importing = false;
   String? _pickedResult;
   String? _error;
@@ -41,20 +41,11 @@ class _ColabWizardDialogState extends ConsumerState<ColabWizardDialog> {
   void initState() {
     super.initState();
     final state = ref.read(homeViewModelProvider);
-    final input = state.colabInput;
-    _page = input == null
-        ? 0
-        : (input.complete || state.colabResultPath != null)
-        ? 2
-        : 1;
+    final complete = state.colabInput?.complete ?? false;
+    _page = complete || state.colabResultPath != null ? 1 : 0;
   }
 
   HomeViewModel get _notifier => ref.read(homeViewModelProvider.notifier);
-
-  void _export() {
-    setState(() => _exporting = true);
-    _notifier.exportForColab();
-  }
 
   Future<void> _chooseResult() async {
     final path = await widget.pickResultZip();
@@ -90,26 +81,16 @@ class _ColabWizardDialogState extends ConsumerState<ColabWizardDialog> {
     final materialL10n = MaterialLocalizations.of(context);
     final state = ref.watch(homeViewModelProvider);
     final input = state.colabInput;
-    final exporting = _exporting && state.isBuilding;
     final result = _pickedResult ?? state.colabResultPath;
 
     final Widget content;
     final Widget primary;
     switch (_page) {
       case 0:
-        content = _exportPage(l10n, state, exporting);
-        primary = FilledButton(
-          key: const Key('colabNextButton'),
-          onPressed: input != null && !exporting
-              ? () => setState(() => _page = input.total == 0 ? 2 : 1)
-              : null,
-          child: Text(l10n.wizardNext),
-        );
-      case 1:
         content = _colabPage(l10n, state);
         primary = FilledButton(
           key: const Key('colabNextButton'),
-          onPressed: () => setState(() => _page = 2),
+          onPressed: () => setState(() => _page = 1),
           child: Text(l10n.wizardNext),
         );
       default:
@@ -156,64 +137,10 @@ class _ColabWizardDialogState extends ConsumerState<ColabWizardDialog> {
         if (_page > 0)
           OutlinedButton(
             key: const Key('colabBackButton'),
-            onPressed: exporting || _importing
-                ? null
-                : () => setState(() => _page--),
+            onPressed: _importing ? null : () => setState(() => _page--),
             child: Text(l10n.wizardBack),
           ),
         primary,
-      ],
-    );
-  }
-
-  Widget _exportPage(AppLocalizations l10n, HomeState state, bool exporting) {
-    final input = state.colabInput;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '1. ${l10n.colabStep1Title}',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 8),
-        Text(l10n.colabStep1Explain),
-        const SizedBox(height: 16),
-        if (exporting) ...[
-          Text(l10n.colabExporting),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(value: state.progress?.percentage),
-        ] else if (input != null) ...[
-          _Done(
-            input.total == 0
-                ? l10n.colabStep1Nothing
-                : l10n.colabStep1Done(input.total, p.basename(input.path)),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: () => widget.onOpenFolder(p.dirname(input.path)),
-                icon: const Icon(Icons.folder_open, size: 18),
-                label: Text(l10n.openFolder),
-              ),
-              TextButton(
-                key: const Key('colabExportButton'),
-                onPressed: state.isBuilding ? null : _export,
-                child: Text(l10n.colabReexport),
-              ),
-            ],
-          ),
-        ] else
-          Center(
-            child: FilledButton.icon(
-              key: const Key('colabExportButton'),
-              onPressed: state.isBuilding ? null : _export,
-              icon: const Icon(Icons.upload_file, size: 18),
-              label: Text(l10n.colabExport),
-            ),
-          ),
       ],
     );
   }
@@ -231,7 +158,7 @@ class _ColabWizardDialogState extends ConsumerState<ColabWizardDialog> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '2. ${l10n.colabStep2Title}',
+          '1. ${l10n.colabStep2Title}',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
@@ -280,7 +207,7 @@ class _ColabWizardDialogState extends ConsumerState<ColabWizardDialog> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '3. ${l10n.colabStep3Title}',
+          '2. ${l10n.colabStep3Title}',
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 8),

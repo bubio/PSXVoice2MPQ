@@ -8,6 +8,7 @@ enum BuildStepKey {
   extractingStream,
   convertingVagFiles,
   enhancingAudio,
+  waitingForColab,
   convertingToMp3,
   creatingMpq,
   cleaningUp,

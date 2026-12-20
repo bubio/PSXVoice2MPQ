@@ -29,9 +29,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get buildMpq => 'Créer MPQ';
 
   @override
-  String get building => 'Création en cours...';
-
-  @override
   String get browse => 'Parcourir';
 
   @override
@@ -132,6 +129,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cacheCleared => 'Cache vidé';
 
   @override
+  String get cacheClearFailed => 'Impossible de vider le cache';
+
+  @override
   String get version => 'Version';
 
   @override
@@ -156,7 +156,56 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get superResolutionEngine => 'Modèle :';
+  String get superResolutionEngine => 'Modèle';
+
+  @override
+  String get settingsSpeedPriority => 'Traitement plus rapide';
+
+  @override
+  String get settingsQualityPriority => 'Son plus détaillé';
+
+  @override
+  String get settingsProcessingLoad => 'Charge de calcul';
+
+  @override
+  String get settingsLocalModel => 'Modèle local';
+
+  @override
+  String get settingsVoiceFixerLoad => 'Plus légère';
+
+  @override
+  String get settingsFlashSrLoad => 'Plus élevée';
+
+  @override
+  String get settingsBackendCpu => 'Traitement par le processeur';
+
+  @override
+  String get settingsBackendMlx => 'Traitement par GPU avec MLX';
+
+  @override
+  String get settingsBackendColab => 'GPU dans le cloud via le navigateur';
+
+  @override
+  String get settingsBackendGpuRequired =>
+      'FlashSR nécessite un GPU compatible';
+
+  @override
+  String get settingsBackendAccountRequired =>
+      'Un compte Google est nécessaire';
+
+  @override
+  String get settingsStorage => 'Cache';
+
+  @override
+  String get settingsCacheDescription =>
+      'Supprimer les fichiers audio améliorés et les fichiers de travail temporaires.';
+
+  @override
+  String get settingsApp => 'Application';
+
+  @override
+  String get settingsFirstBuildDownload =>
+      'Le modèle se télécharge automatiquement à la première création.';
 
   @override
   String get flashSrNote =>
@@ -195,7 +244,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get buildWithoutSuperResolution => 'Continuer sans amélioration';
 
   @override
-  String get superResolutionBackend => 'Exécuter sur :';
+  String get superResolutionBackend => 'Exécuter sur';
 
   @override
   String get backendLocal => 'Ce PC';
@@ -213,21 +262,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String colabImportFailed(String error) {
     return 'Échec de l\'importation : $error';
   }
-
-  @override
-  String get colabStep1Title => 'Exporter les voix';
-
-  @override
-  String colabStep1Done(int count, String path) {
-    return '$count voix exportées : $path';
-  }
-
-  @override
-  String get colabStep1Nothing =>
-      'Toutes les voix sont déjà améliorées. Créez à l\'étape 3.';
-
-  @override
-  String get colabExport => 'Exporter';
 
   @override
   String get openFolder => 'Ouvrir le dossier';
@@ -261,10 +295,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chooseOtherFile => 'Choisir un autre fichier';
 
   @override
-  String get buildWithoutImport =>
-      'Créer sans importer (les voix non améliorées gardent la qualité d\'origine)';
-
-  @override
   String get colabStart => 'Améliorer avec Colab et créer…';
 
   @override
@@ -272,18 +302,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String colabStepOf(int step) {
-    return 'Étape $step sur 3';
+    return 'Étape $step sur 2';
   }
-
-  @override
-  String get colabStep1Explain =>
-      'Rassemble les voix à améliorer dans sr_input.zip, dans le dossier de sortie. À l\'étape suivante, vous enverrez ce fichier à Colab.';
-
-  @override
-  String get colabExporting => 'Exportation…';
-
-  @override
-  String get colabReexport => 'Exporter à nouveau';
 
   @override
   String get colabStep2Open => 'Cliquez sur « Ouvrir Colab » ci-dessous.';
@@ -294,7 +314,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get colabStep2Upload =>
-      'Quand un fichier est demandé, choisissez sr_input.zip dans le dossier de sortie.';
+      'Un petit bouton « Choisir des fichiers » apparaît sous la première cellule (Input). Cliquez dessus et choisissez sr_input.zip dans le dossier de sortie.';
 
   @override
   String get colabStep2Wait =>

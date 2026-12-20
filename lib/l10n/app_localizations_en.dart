@@ -28,9 +28,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buildMpq => 'Build MPQ';
 
   @override
-  String get building => 'Building...';
-
-  @override
   String get browse => 'Browse';
 
   @override
@@ -128,6 +125,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cacheCleared => 'Cache cleared';
 
   @override
+  String get cacheClearFailed => 'Could not clear the cache';
+
+  @override
   String get version => 'Version';
 
   @override
@@ -152,7 +152,54 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get superResolutionEngine => 'Model:';
+  String get superResolutionEngine => 'Model';
+
+  @override
+  String get settingsSpeedPriority => 'Faster processing';
+
+  @override
+  String get settingsQualityPriority => 'Finer audio detail';
+
+  @override
+  String get settingsProcessingLoad => 'Processing load';
+
+  @override
+  String get settingsLocalModel => 'Local model';
+
+  @override
+  String get settingsVoiceFixerLoad => 'Lighter';
+
+  @override
+  String get settingsFlashSrLoad => 'Heavier';
+
+  @override
+  String get settingsBackendCpu => 'Runs on the CPU';
+
+  @override
+  String get settingsBackendMlx => 'Runs on the GPU with MLX';
+
+  @override
+  String get settingsBackendColab => 'Cloud GPU in the browser';
+
+  @override
+  String get settingsBackendGpuRequired => 'FlashSR needs a supported GPU';
+
+  @override
+  String get settingsBackendAccountRequired => 'A Google Account is required';
+
+  @override
+  String get settingsStorage => 'Cache';
+
+  @override
+  String get settingsCacheDescription =>
+      'Clear enhanced audio and temporary build files.';
+
+  @override
+  String get settingsApp => 'App';
+
+  @override
+  String get settingsFirstBuildDownload =>
+      'The model downloads automatically on the first build.';
 
   @override
   String get flashSrNote =>
@@ -190,7 +237,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buildWithoutSuperResolution => 'Build without super-resolution';
 
   @override
-  String get superResolutionBackend => 'Run on:';
+  String get superResolutionBackend => 'Run on';
 
   @override
   String get backendLocal => 'This PC';
@@ -208,21 +255,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String colabImportFailed(String error) {
     return 'Import failed: $error';
   }
-
-  @override
-  String get colabStep1Title => 'Export the voices';
-
-  @override
-  String colabStep1Done(int count, String path) {
-    return 'Exported $count voices: $path';
-  }
-
-  @override
-  String get colabStep1Nothing =>
-      'All voices are already enhanced. Build in step 3.';
-
-  @override
-  String get colabExport => 'Export';
 
   @override
   String get openFolder => 'Open folder';
@@ -256,10 +288,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseOtherFile => 'Choose another file';
 
   @override
-  String get buildWithoutImport =>
-      'Build without importing (voices not enhanced keep the original quality)';
-
-  @override
   String get colabStart => 'Enhance on Colab and build…';
 
   @override
@@ -267,18 +295,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String colabStepOf(int step) {
-    return 'Step $step of 3';
+    return 'Step $step of 2';
   }
-
-  @override
-  String get colabStep1Explain =>
-      'Collects the voices that still need enhancing into sr_input.zip in the output folder. You will upload this file to Colab in the next step.';
-
-  @override
-  String get colabExporting => 'Exporting…';
-
-  @override
-  String get colabReexport => 'Export again';
 
   @override
   String get colabStep2Open => 'Press \"Open Colab\" below.';
@@ -288,7 +306,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colabStep2Upload =>
-      'When asked for a file, choose sr_input.zip in the output folder.';
+      'A small \"Choose Files\" button appears under the first cell (Input). Click it and choose sr_input.zip in the output folder.';
 
   @override
   String get colabStep2Wait =>

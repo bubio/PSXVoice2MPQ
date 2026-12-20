@@ -28,9 +28,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get buildMpq => 'Skapa MPQ';
 
   @override
-  String get building => 'Skapar...';
-
-  @override
   String get browse => 'Bläddra';
 
   @override
@@ -127,6 +124,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cacheCleared => 'Cache rensad';
 
   @override
+  String get cacheClearFailed => 'Det gick inte att rensa cachen';
+
+  @override
   String get version => 'Version';
 
   @override
@@ -151,7 +151,54 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get superResolutionEngine => 'Modell:';
+  String get superResolutionEngine => 'Modell';
+
+  @override
+  String get settingsSpeedPriority => 'Snabbare bearbetning';
+
+  @override
+  String get settingsQualityPriority => 'Mer ljuddetalj';
+
+  @override
+  String get settingsProcessingLoad => 'Bearbetningsbelastning';
+
+  @override
+  String get settingsLocalModel => 'Lokal modell';
+
+  @override
+  String get settingsVoiceFixerLoad => 'Lättare';
+
+  @override
+  String get settingsFlashSrLoad => 'Tyngre';
+
+  @override
+  String get settingsBackendCpu => 'Bearbetas med CPU';
+
+  @override
+  String get settingsBackendMlx => 'GPU-bearbetning med MLX';
+
+  @override
+  String get settingsBackendColab => 'Moln-GPU i webbläsaren';
+
+  @override
+  String get settingsBackendGpuRequired => 'FlashSR kräver en GPU som stöds';
+
+  @override
+  String get settingsBackendAccountRequired => 'Ett Google-konto krävs';
+
+  @override
+  String get settingsStorage => 'Cache';
+
+  @override
+  String get settingsCacheDescription =>
+      'Rensa förbättrat ljud och tillfälliga byggfiler.';
+
+  @override
+  String get settingsApp => 'App';
+
+  @override
+  String get settingsFirstBuildDownload =>
+      'Modellen hämtas automatiskt vid första bygget.';
 
   @override
   String get flashSrNote =>
@@ -189,7 +236,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get buildWithoutSuperResolution => 'Fortsätt utan förbättring';
 
   @override
-  String get superResolutionBackend => 'Kör på:';
+  String get superResolutionBackend => 'Kör på';
 
   @override
   String get backendLocal => 'Den här datorn';
@@ -207,21 +254,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String colabImportFailed(String error) {
     return 'Importen misslyckades: $error';
   }
-
-  @override
-  String get colabStep1Title => 'Exportera rösterna';
-
-  @override
-  String colabStep1Done(int count, String path) {
-    return '$count röster exporterade: $path';
-  }
-
-  @override
-  String get colabStep1Nothing =>
-      'Alla röster är redan förbättrade. Bygg i steg 3.';
-
-  @override
-  String get colabExport => 'Exportera';
 
   @override
   String get openFolder => 'Öppna mappen';
@@ -255,10 +287,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chooseOtherFile => 'Välj en annan fil';
 
   @override
-  String get buildWithoutImport =>
-      'Bygg utan import (röster som inte förbättrats behåller originalkvaliteten)';
-
-  @override
   String get colabStart => 'Förbättra i Colab och bygg…';
 
   @override
@@ -266,18 +294,8 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String colabStepOf(int step) {
-    return 'Steg $step av 3';
+    return 'Steg $step av 2';
   }
-
-  @override
-  String get colabStep1Explain =>
-      'Samlar rösterna som ännu inte förbättrats i sr_input.zip i utdatamappen. I nästa steg laddar du upp filen till Colab.';
-
-  @override
-  String get colabExporting => 'Exporterar…';
-
-  @override
-  String get colabReexport => 'Exportera igen';
 
   @override
   String get colabStep2Open => 'Tryck på ”Öppna Colab” nedan.';
@@ -287,7 +305,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get colabStep2Upload =>
-      'När en fil efterfrågas väljer du sr_input.zip i utdatamappen.';
+      'En liten knapp ”Välj filer” visas under den första cellen (Input). Klicka på den och välj sr_input.zip i utdatamappen.';
 
   @override
   String get colabStep2Wait =>

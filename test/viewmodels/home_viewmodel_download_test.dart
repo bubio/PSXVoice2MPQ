@@ -6,10 +6,13 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:psxvoice2mpq/models/build_progress.dart';
 import 'package:psxvoice2mpq/services/mpq_builder_service.dart';
 import 'package:psxvoice2mpq/services/process_runner.dart';
 import 'package:psxvoice2mpq/services/settings_service.dart';
+import 'package:psxvoice2mpq/services/super_resolution/colab_exchange.dart';
+import 'package:psxvoice2mpq/services/super_resolution/wav_io.dart';
 import 'package:psxvoice2mpq/services/super_resolution/model_downloader.dart';
 import 'package:psxvoice2mpq/services/super_resolution/sr_engine.dart';
 import 'package:psxvoice2mpq/services/super_resolution/super_resolution_service.dart';
@@ -36,6 +39,19 @@ class _Settings extends SettingsService {
 class _Builder extends MpqBuilderService {
   final modes = <SuperResolutionMode>[];
 
+  /// Runs as the Colab export, before it finishes.
+  Future<void> Function(String outputPath)? onExport;
+
+  @override
+  Stream<BuildProgress> exportForColab(
+    String ps1AssetsPath,
+    String outputPath, {
+    required String appVersion,
+  }) async* {
+    await onExport?.call(outputPath);
+    yield BuildProgress(currentStep: '', isComplete: true, logs: ['export']);
+  }
+
   _Builder() : super(processRunner: ProcessRunner());
 
   @override
@@ -48,6 +64,7 @@ class _Builder extends MpqBuilderService {
     yield BuildProgress(
       currentStep: '',
       isComplete: true,
+      percentage: 1,
       logs: ['build ${modes.length}'],
     );
   }
@@ -245,4 +262,73 @@ void main() {
     await untilStopped();
     expect(state().status, BuildStatus.completed);
   });
+
+  test('the Colab export reports how many voices it wrote', () async {
+    PackageInfo.setMockInitialValues(
+      appName: '',
+      packageName: '',
+      version: '1.0.0',
+      buildNumber: '',
+      buildSignature: '',
+    );
+    await ready();
+    expect(await vm().exportForColab(), 0);
+
+    builder.onExport = (out) async {
+      final wav = File(p.join(dir.path, 'A.WAV'))
+        ..writeAsBytesSync(
+          encodePcm16Mono(Float32List.fromList([0.1, -0.1]), 11025),
+        );
+      await ColabExchange(
+        cacheDir: sr.cacheDir,
+        modelId: sr.engine.modelId,
+      ).writeInput([wav.path], p.join(out, 'sr_input.zip'), appVersion: '1');
+    };
+    expect(await vm().exportForColab(), 1);
+    expect(state().colabInput!.total, 1);
+  });
+
+  test(
+    'resumes a Colab ZIP with its imported progress and starts the final build',
+    () async {
+      await ready();
+      await vm().setSuperResolutionOnColab(true);
+      final exchange = ColabExchange(
+        cacheDir: sr.cacheDir,
+        modelId: sr.engine.modelId,
+      );
+      final voices = [
+        encodePcm16Mono(Float32List.fromList([0.1, -0.1]), 11025),
+        encodePcm16Mono(Float32List.fromList([0.2, -0.2]), 11025),
+      ];
+      final zip = p.join(dir.path, ColabExchange.inputZipName);
+      await exchange.writeInput(
+        [
+          for (final (i, bytes) in voices.indexed)
+            (File(p.join(dir.path, '$i.WAV'))..writeAsBytesSync(bytes)).path,
+        ],
+        zip,
+        appVersion: '1',
+        assetsPath: dir.path,
+      );
+      File(p.join(sr.cacheDir, '${sha256.convert(voices.first)}.wav'))
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(encodePcm16Mono(Float32List(8), 44100));
+
+      vm().setAssetsPath(p.join(dir.path, 'other'));
+      expect(await vm().resumeColab(), isFalse);
+      vm().setAssetsPath(dir.path);
+      expect(await vm().resumeColab(), isTrue);
+      expect(state().progress!.stepKey, BuildStepKey.waitingForColab);
+      expect(state().progress!.percentage, closeTo(0.5, 1e-9));
+      expect(state().progress!.processedFiles, 1);
+
+      final build = vm().startBuild();
+      expect(state().progress!.percentage, 0.95);
+      await build;
+      await untilStopped();
+      expect(builder.modes, [SuperResolutionMode.colab]);
+      expect(state().progress!.percentage, 1);
+    },
+  );
 }

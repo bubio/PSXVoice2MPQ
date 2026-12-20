@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
@@ -16,15 +17,21 @@ import 'wav_io.dart';
 class ColabExchange {
   static const inputZipName = 'sr_input.zip';
 
-  /// Notebook for this app version, opened in Colab straight from GitHub.
+  /// Git ref of the notebook and of the code it downloads: the release tag
+  /// `v<appVersion>`.
   ///
-  /// `--dart-define=COLAB_NOTEBOOK_REF=<branch>` opens another revision, for
-  /// trying a notebook before it is released.
-  static String notebookUrl(String appVersion) {
+  /// `--dart-define=COLAB_NOTEBOOK_REF=<branch>` uses another revision, for
+  /// trying a notebook before it is released (development builds have no
+  /// tag yet).
+  static String codeRef(String appVersion) {
     const ref = String.fromEnvironment('COLAB_NOTEBOOK_REF');
-    return 'https://colab.research.google.com/github/bubio/PSXVoice2MPQ/blob/'
-        '${ref.isEmpty ? 'v$appVersion' : ref}/colab/super_resolution.ipynb';
+    return ref.isEmpty ? 'v$appVersion' : ref;
   }
+
+  /// Notebook for this app version, opened in Colab straight from GitHub.
+  static String notebookUrl(String appVersion) =>
+      'https://colab.research.google.com/github/bubio/PSXVoice2MPQ/blob/'
+      '${codeRef(appVersion)}/colab/super_resolution.ipynb';
 
   static final _entryName = RegExp(r'^wav/([0-9a-f]{64})\.wav$');
 
@@ -35,25 +42,36 @@ class ColabExchange {
 
   /// Writes the 11025Hz WAV files in [wavPaths] that are not cached yet to
   /// [zipPath]. Returns the number of files written.
+  ///
+  /// With nothing to send, no zip is written and an earlier one is deleted.
   Future<int> writeInput(
     List<String> wavPaths,
     String zipPath, {
     required String appVersion,
+    String? assetsPath,
   }) async {
-    final files = <String, String>{}; // sha256 -> original file name
+    final files = <String, (String, Uint8List)>{}; // sha256 -> (name, data)
+    for (final path in wavPaths) {
+      final bytes = await File(path).readAsBytes();
+      final audio = decodePcm16Mono(bytes);
+      if (audio == null || audio.sampleRate != 11025) continue;
+      final hash = sha256.convert(bytes).toString();
+      if (files.containsKey(hash) ||
+          File(p.join(cacheDir, '$hash.wav')).existsSync()) {
+        continue;
+      }
+      files[hash] = (p.basename(path), bytes);
+    }
+
+    final zip = File(zipPath);
+    if (files.isEmpty) {
+      if (await zip.exists()) await zip.delete();
+      return 0;
+    }
     final encoder = ZipFileEncoder()
       ..create(zipPath, level: ZipFileEncoder.store);
     try {
-      for (final path in wavPaths) {
-        final bytes = await File(path).readAsBytes();
-        final audio = decodePcm16Mono(bytes);
-        if (audio == null || audio.sampleRate != 11025) continue;
-        final hash = sha256.convert(bytes).toString();
-        if (files.containsKey(hash) ||
-            File(p.join(cacheDir, '$hash.wav')).existsSync()) {
-          continue;
-        }
-        files[hash] = p.basename(path);
+      for (final MapEntry(key: hash, value: (_, bytes)) in files.entries) {
         encoder.addArchiveFile(ArchiveFile.bytes('wav/$hash.wav', bytes));
       }
       encoder.addArchiveFile(
@@ -61,9 +79,11 @@ class ColabExchange {
           'manifest.json',
           jsonEncode({
             'appVersion': appVersion,
+            'codeRef': codeRef(appVersion),
             'modelId': modelId,
+            if (assetsPath != null) 'sourceId': _sourceId(assetsPath),
             'files': [
-              for (final MapEntry(key: hash, value: name) in files.entries)
+              for (final MapEntry(key: hash, value: (name, _)) in files.entries)
                 {'name': name, 'sha256': hash},
             ],
           }),
@@ -76,17 +96,23 @@ class ColabExchange {
   }
 
   /// Reads the `sr_input.zip` at [zipPath] and counts how many of its voices
-  /// are in the cache. Returns null if there is no readable zip.
-  Future<ColabInputStatus?> inspectInput(String zipPath) async {
+  /// are in the cache. Returns null if there is no readable zip, or if it was
+  /// exported for another model or source folder. Older zips have no source
+  /// ID and can still be resumed.
+  Future<ColabInputStatus?> inspectInput(
+    String zipPath, {
+    String? assetsPath,
+  }) async {
     final file = File(zipPath);
     if (!await file.exists()) return null;
-    final input = InputFileStream(zipPath);
+    final json = _readManifest(zipPath);
+    if (json == null || json['modelId'] != modelId) return null;
+    if (assetsPath != null &&
+        json['sourceId'] != null &&
+        json['sourceId'] != _sourceId(assetsPath)) {
+      return null;
+    }
     try {
-      final manifest = ZipDecoder()
-          .decodeStream(input)
-          .findFile('manifest.json');
-      if (manifest == null) return null;
-      final json = jsonDecode(utf8.decode(manifest.content)) as Map;
       final hashes = [
         for (final f in json['files'] as List) (f as Map)['sha256'] as String,
       ];
@@ -100,29 +126,65 @@ class ColabExchange {
       );
     } on Object {
       return null;
+    }
+  }
+
+  // Identify the selected source folder without including its path in the zip.
+  static String _sourceId(String assetsPath) => sha256
+      .convert(utf8.encode(p.normalize(p.absolute(assetsPath))))
+      .toString();
+
+  /// Whether [path] is an `sr_input.zip` or `sr_output*.zip` written by the
+  /// app or the notebook, for any model.
+  static bool isExchangeZip(String path) {
+    final name = p.basename(path);
+    if (name != inputZipName && !_outputZipName.hasMatch(name)) return false;
+    return _readManifest(path)?['modelId'] is String;
+  }
+
+  /// The `manifest.json` of the zip at [zipPath], or null if unreadable.
+  static Map<Object?, Object?>? _readManifest(String zipPath) {
+    InputFileStream? input;
+    try {
+      input = InputFileStream(zipPath);
+      final manifest = ZipDecoder()
+          .decodeStream(input)
+          .findFile('manifest.json');
+      if (manifest == null) return null;
+      return jsonDecode(utf8.decode(manifest.content)) as Map;
+    } on Object {
+      return null;
     } finally {
-      await input.close();
+      input?.closeSync();
     }
   }
 
   static final _outputZipName = RegExp(r'^sr_output.*\.zip$');
 
   /// Finds the newest `sr_output*.zip` (browsers may add " (1)") in [dirs]
-  /// modified after [after]. Returns its path, or null.
-  static String? findOutput(Iterable<String> dirs, {DateTime? after}) {
+  /// modified after [after] that holds results for this model. Returns its
+  /// path, or null.
+  String? findOutput(Iterable<String> dirs, {DateTime? after}) {
     File? newest;
     DateTime? newestTime;
     for (final dir in dirs) {
       final d = Directory(dir);
       if (!d.existsSync()) continue;
-      for (final f in d.listSync().whereType<File>()) {
-        if (!_outputZipName.hasMatch(p.basename(f.path))) continue;
-        final time = f.lastModifiedSync();
-        if (after != null && !time.isAfter(after)) continue;
-        if (newestTime == null || time.isAfter(newestTime)) {
+      try {
+        for (final f in d.listSync().whereType<File>()) {
+          if (!_outputZipName.hasMatch(p.basename(f.path))) continue;
+          final stat = f.statSync();
+          if (stat.type != FileSystemEntityType.file) continue;
+          final time = stat.modified;
+          if (after != null && !time.isAfter(after)) continue;
+          if (newestTime != null && !time.isAfter(newestTime)) continue;
+          if (_readManifest(f.path)?['modelId'] != modelId) continue;
           newest = f;
           newestTime = time;
         }
+      } on FileSystemException {
+        // The result can still be picked manually if a folder is inaccessible.
+        continue;
       }
     }
     return newest?.path;

@@ -16,14 +16,25 @@ class BuildProgressIndicator extends StatefulWidget {
 }
 
 class _BuildProgressIndicatorState extends State<BuildProgressIndicator> {
-  late final DateTime _buildStartTime;
+  late DateTime _buildStartTime;
   Timer? _timer;
   Duration _elapsed = Duration.zero;
 
   @override
   void initState() {
     super.initState();
+    _startTimer();
+  }
+
+  @override
+  void didUpdateWidget(BuildProgressIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_timer == null && !widget.progress.isComplete) _startTimer();
+  }
+
+  void _startTimer() {
     _buildStartTime = DateTime.now();
+    _elapsed = Duration.zero;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       setState(() {
         _elapsed = DateTime.now().difference(_buildStartTime);
@@ -67,6 +78,8 @@ class _BuildProgressIndicatorState extends State<BuildProgressIndicator> {
         return l10n.convertingVagFiles(streamName);
       case BuildStepKey.enhancingAudio:
         return l10n.enhancingAudio(streamName);
+      case BuildStepKey.waitingForColab:
+        return l10n.colabStep2Title;
       case BuildStepKey.convertingToMp3:
         return l10n.convertingToMp3(streamName);
       case BuildStepKey.creatingMpq:
