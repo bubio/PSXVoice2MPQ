@@ -140,12 +140,6 @@ abstract class AppLocalizations {
   /// **'Build MPQ'**
   String get buildMpq;
 
-  /// Building in progress label
-  ///
-  /// In en, this message translates to:
-  /// **'Building...'**
-  String get building;
-
   /// Browse button label
   ///
   /// In en, this message translates to:
@@ -278,29 +272,11 @@ abstract class AppLocalizations {
   /// **'Converting WAV to MP3 from {streamName}...'**
   String convertingToMp3(String streamName);
 
-  /// AudioSR enhancement step
+  /// Super-resolution step
   ///
   /// In en, this message translates to:
-  /// **'Enhancing audio with AudioSR from {streamName}...'**
+  /// **'Enhancing voices in {streamName}...'**
   String enhancingAudio(String streamName);
-
-  /// Checkbox label for enabling AudioSR
-  ///
-  /// In en, this message translates to:
-  /// **'Enhance audio quality (AudioSR)'**
-  String get enableAudioSr;
-
-  /// Message when audiosr is not found
-  ///
-  /// In en, this message translates to:
-  /// **'Please specify the audiosr executable.'**
-  String get audioSrNotFound;
-
-  /// Button to browse for audiosr executable
-  ///
-  /// In en, this message translates to:
-  /// **'Browse...'**
-  String get browseAudioSr;
 
   /// Settings dialog title
   ///
@@ -326,35 +302,11 @@ abstract class AppLocalizations {
   /// **'Cache cleared'**
   String get cacheCleared;
 
-  /// Note about AudioSR processing time
+  /// Message shown when clearing the cache fails
   ///
   /// In en, this message translates to:
-  /// **'Processing may take a very long time.'**
-  String get audioSrNote;
-
-  /// Title for cache found dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Previous data found'**
-  String get cacheFoundTitle;
-
-  /// Message for cache found dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Data from a previous interrupted build was found. Would you like to continue from where it left off, or start fresh?'**
-  String get cacheFoundMessage;
-
-  /// Button to continue from cached data
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get continueFromCache;
-
-  /// Button to clear cache and start fresh
-  ///
-  /// In en, this message translates to:
-  /// **'Start Fresh'**
-  String get startFresh;
+  /// **'Could not clear the cache'**
+  String get cacheClearFailed;
 
   /// Version label in settings
   ///
@@ -374,17 +326,341 @@ abstract class AppLocalizations {
   /// **'Licenses'**
   String get licensesSection;
 
-  /// Checkbox label for running AudioSR on CPU
+  /// Settings section title for super-resolution
   ///
   /// In en, this message translates to:
-  /// **'Process on CPU'**
-  String get audioSrUseCpu;
+  /// **'Voice enhancement'**
+  String get superResolutionSection;
 
-  /// Dropdown label for AudioSR chunk duration in seconds
+  /// Checkbox label for enabling super-resolution
   ///
   /// In en, this message translates to:
-  /// **'Chunk duration (seconds)'**
-  String get audioSrChunkSeconds;
+  /// **'Enhance voice quality'**
+  String get enableSuperResolution;
+
+  /// Note about what super-resolution does and how long it takes
+  ///
+  /// In en, this message translates to:
+  /// **'Converts the 11 kHz voices to 44.1 kHz. This takes a while (about half the audio length on a fast PC; about an hour per language).'**
+  String get superResolutionNote;
+
+  /// Settings note while the super-resolution model is not downloaded yet
+  ///
+  /// In en, this message translates to:
+  /// **'The {model} model ({size}) is downloaded at the start of the first build.'**
+  String superResolutionModelDownloadNote(String model, String size);
+
+  /// Label before the choice of super-resolution model
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get superResolutionEngine;
+
+  /// No description provided for @settingsSpeedPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster processing'**
+  String get settingsSpeedPriority;
+
+  /// No description provided for @settingsQualityPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Finer audio detail'**
+  String get settingsQualityPriority;
+
+  /// No description provided for @settingsProcessingLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing load'**
+  String get settingsProcessingLoad;
+
+  /// No description provided for @settingsLocalModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model'**
+  String get settingsLocalModel;
+
+  /// No description provided for @settingsVoiceFixerLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighter'**
+  String get settingsVoiceFixerLoad;
+
+  /// No description provided for @settingsFlashSrLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavier'**
+  String get settingsFlashSrLoad;
+
+  /// No description provided for @settingsBackendCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on the CPU'**
+  String get settingsBackendCpu;
+
+  /// No description provided for @settingsBackendMlx.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on the GPU with MLX'**
+  String get settingsBackendMlx;
+
+  /// No description provided for @settingsBackendColab.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud GPU in the browser'**
+  String get settingsBackendColab;
+
+  /// No description provided for @settingsBackendGpuRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'FlashSR needs a supported GPU'**
+  String get settingsBackendGpuRequired;
+
+  /// No description provided for @settingsBackendAccountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A Google Account is required'**
+  String get settingsBackendAccountRequired;
+
+  /// No description provided for @settingsStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache'**
+  String get settingsStorage;
+
+  /// No description provided for @settingsCacheDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear enhanced audio and temporary build files.'**
+  String get settingsCacheDescription;
+
+  /// No description provided for @settingsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get settingsApp;
+
+  /// No description provided for @settingsFirstBuildDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The model downloads automatically on the first build.'**
+  String get settingsFirstBuildDownload;
+
+  /// Note about FlashSR in the app: where it runs and how long it takes
+  ///
+  /// In en, this message translates to:
+  /// **'Converts the 11 kHz voices to 44.1 kHz on the GPU of a Mac with Apple Silicon (macOS 14 or later). This takes a while (about 2.5 hours per language).'**
+  String get flashSrNote;
+
+  /// Shown when FlashSR cannot run in the app on this computer
+  ///
+  /// In en, this message translates to:
+  /// **'FlashSR runs in the app only on a Mac with Apple Silicon (macOS 14 or later). On this computer, use Google Colab.'**
+  String get flashSrLocalUnsupported;
+
+  /// Build step while the model downloads
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the {model} model...'**
+  String downloadingModel(String model);
+
+  /// Title of the alert shown when the model download fails
+  ///
+  /// In en, this message translates to:
+  /// **'Model download failed'**
+  String get modelDownloadFailed;
+
+  /// Build step after the user cancelled the build
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get buildCancelled;
+
+  /// Title of the dialog shown when cancel is pressed during the model download
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the model download?'**
+  String get modelDownloadCancelTitle;
+
+  /// Body of the model download cancel dialog
+  ///
+  /// In en, this message translates to:
+  /// **'You can build without super-resolution, or stop the build. The downloaded part is kept, and the next build continues from there.'**
+  String get modelDownloadCancelMessage;
+
+  /// Closes the cancel dialog; the download goes on
+  ///
+  /// In en, this message translates to:
+  /// **'Keep downloading'**
+  String get continueModelDownload;
+
+  /// Stops the build
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the build'**
+  String get stopBuild;
+
+  /// Stops the model download and builds without super-resolution
+  ///
+  /// In en, this message translates to:
+  /// **'Build without super-resolution'**
+  String get buildWithoutSuperResolution;
+
+  /// Label before the choice of where super-resolution runs
+  ///
+  /// In en, this message translates to:
+  /// **'Run on'**
+  String get superResolutionBackend;
+
+  /// Option: run super-resolution on this computer
+  ///
+  /// In en, this message translates to:
+  /// **'This PC'**
+  String get backendLocal;
+
+  /// Explains the Google Colab workflow
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on a free Google Colab GPU. Press \"Enhance on Colab and build\" on the main screen and follow the steps.'**
+  String get superResolutionColabNote;
+
+  /// Shown after importing Colab results
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} enhanced voices.'**
+  String colabImportDone(int count);
+
+  /// Shown when importing Colab results fails
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed: {error}'**
+  String colabImportFailed(String error);
+
+  /// Opens the folder in the file manager
+  ///
+  /// In en, this message translates to:
+  /// **'Open folder'**
+  String get openFolder;
+
+  /// Colab step 2 title
+  ///
+  /// In en, this message translates to:
+  /// **'Convert on Colab'**
+  String get colabStep2Title;
+
+  /// Colab step 2 button
+  ///
+  /// In en, this message translates to:
+  /// **'Open Colab'**
+  String get openColab;
+
+  /// Colab step 3 title
+  ///
+  /// In en, this message translates to:
+  /// **'Import the result and build'**
+  String get colabStep3Title;
+
+  /// Colab step 3: result file found in Downloads
+  ///
+  /// In en, this message translates to:
+  /// **'Found: {path}'**
+  String colabStep3Found(String path);
+
+  /// Colab step 3: how many exported voices are imported
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} voices imported'**
+  String colabStep3Imported(int done, int total);
+
+  /// Colab step 3 button
+  ///
+  /// In en, this message translates to:
+  /// **'Import and build'**
+  String get importAndBuild;
+
+  /// Colab step 3 button when no result file was found
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file…'**
+  String get chooseFile;
+
+  /// Colab step 3 link to pick a different result file
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another file'**
+  String get chooseOtherFile;
+
+  /// Main button in Colab mode; opens the step-by-step dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Enhance on Colab and build…'**
+  String get colabStart;
+
+  /// Title of the Colab dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Enhance on Google Colab'**
+  String get colabWizardTitle;
+
+  /// Position in the Colab dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of 2'**
+  String colabStepOf(int step);
+
+  /// Colab step 2, item 1
+  ///
+  /// In en, this message translates to:
+  /// **'Press \"Open Colab\" below.'**
+  String get colabStep2Open;
+
+  /// Colab step 2, item 2
+  ///
+  /// In en, this message translates to:
+  /// **'In Colab, choose Runtime → Run all.'**
+  String get colabStep2Run;
+
+  /// Colab step 2, item 3
+  ///
+  /// In en, this message translates to:
+  /// **'A small \"Choose Files\" button appears under the first cell (Input). Click it and choose sr_input.zip in the output folder.'**
+  String get colabStep2Upload;
+
+  /// Colab step 2, item 4
+  ///
+  /// In en, this message translates to:
+  /// **'When it finishes, sr_output.zip is downloaded. Keep the Colab tab open until then.'**
+  String get colabStep2Wait;
+
+  /// Colab step 2 when the result was found
+  ///
+  /// In en, this message translates to:
+  /// **'sr_output.zip has been downloaded. Press Next.'**
+  String get colabStep2Arrived;
+
+  /// Colab step 3 explanation
+  ///
+  /// In en, this message translates to:
+  /// **'Imports the enhanced voices from sr_output.zip and builds the MPQ files.'**
+  String get colabStep3Explain;
+
+  /// Colab step 3 when no result was found
+  ///
+  /// In en, this message translates to:
+  /// **'sr_output.zip was not found in the Downloads folder. Choose it yourself.'**
+  String get colabStep3NotFound;
+
+  /// Dialog button: previous step
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get wizardBack;
+
+  /// Dialog button: next step
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get wizardNext;
 }
 
 class _AppLocalizationsDelegate

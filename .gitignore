@@ -51,3 +51,6 @@ app.*.map.json
 assets/test/
 desiredFileName.txt
 .claude/
+
+# Xcode build cache from building the macOS app
+/macos/Build/

@@ -1,0 +1,53 @@
+name: FlashSR MLX library
+
+# Builds libFlashSRC.dylib and mlx.metallib (native/flashsr_mlx) for Apple
+# Silicon. They are not bundled with the app: they are published with the
+# FlashSR model data and downloaded next to each other on first use.
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Upload to this release (e.g. model-data-flashsr-1); empty = artifact only'
+        required: false
+        default: ''
+  pull_request:
+    paths:
+      - 'native/flashsr_mlx/**'
+      - '.github/workflows/FlashSR_MLX.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install the Metal toolchain
+        run: |
+          xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed' ||
+            xcodebuild -downloadComponent MetalToolchain
+
+      - name: Build
+        run: native/flashsr_mlx/build.sh
+
+      - name: Checksums
+        working-directory: native/flashsr_mlx/dist/flashsr-mlx
+        run: shasum -a 256 libFlashSRC.dylib mlx.metallib | tee SHA256SUMS
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: flashsr-mlx
+          path: native/flashsr_mlx/dist/flashsr-mlx/
+
+      - name: Upload to release
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ inputs.release_tag }}" \
+            native/flashsr_mlx/dist/flashsr-mlx/libFlashSRC.dylib \
+            native/flashsr_mlx/dist/flashsr-mlx/mlx.metallib --clobber
