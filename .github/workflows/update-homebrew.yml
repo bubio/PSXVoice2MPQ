@@ -71,7 +71,7 @@ jobs:
               strategy :github_latest
             end
 
-            depends_on :macos
+            depends_on macos: :monterey
 
             app "PSXVoice2MPQ.app"
 
@@ -90,6 +90,7 @@ jobs:
           tap="$(brew --repository)/Library/Taps/bubio"
           mkdir -p "$tap"
           ln -s "$PWD" "$tap/homebrew-psxvoice2mpq"
+          brew trust --cask bubio/psxvoice2mpq/psxvoice2mpq
           brew audit --cask --online bubio/psxvoice2mpq/psxvoice2mpq
 
       - name: Commit and push
