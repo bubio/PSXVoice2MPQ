@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:psxvoice2mpq/core/di/service_locator.dart';
 import 'package:psxvoice2mpq/l10n/app_localizations.dart';
 import 'package:psxvoice2mpq/services/mpq_builder_service.dart';
@@ -144,7 +145,8 @@ void main() {
     await tester.tap(find.byKey(const Key('colabNextButton')));
     await tester.pumpAndSettle();
     expect(find.text('Step 2 of 2'), findsOne);
-    expect(find.text('Found: /dl/sr_output.zip'), findsOne);
+    final displayPath = p.join(p.separator, 'dl', 'sr_output.zip');
+    expect(find.text('Found: $displayPath'), findsOne);
 
     await tester.tap(find.byKey(const Key('colabImportBuildButton')));
     await tester.pumpAndSettle();
