@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   update-homebrew:
-    if: github.event.release.prerelease == false && github.event.release.draft == false
+    # Model data releases (model-data-*) are not app releases.
+    if: github.event.release.prerelease == false && github.event.release.draft == false && startsWith(github.event.release.tag_name, 'v')
     runs-on: macos-latest
     steps:
       - name: Get release info
