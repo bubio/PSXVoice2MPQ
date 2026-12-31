@@ -188,6 +188,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBackendAccountRequired => 'A Google Account is required';
 
   @override
+  String get downloadedModels => 'Downloaded models';
+
+  @override
+  String deleteModel(String model) {
+    return 'Delete $model';
+  }
+
+  @override
+  String get noDownloadedModels => 'No models downloaded.';
+
+  @override
+  String get deleteModelDescription =>
+      'Cached audio will be kept. The next local build using this model will download it again.';
+
+  @override
+  String modelDeleted(String model) {
+    return 'Deleted $model';
+  }
+
+  @override
+  String modelDeleteFailed(String model) {
+    return 'Could not delete $model';
+  }
+
+  @override
   String get settingsStorage => 'Cache';
 
   @override

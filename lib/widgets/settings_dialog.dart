@@ -45,6 +45,9 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
   PackageInfo? _packageInfo;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _cacheMessageKey = GlobalKey();
+  SrEngine? _deleting;
+  SrEngine? _lastDeletion;
+  bool _deleteFailed = false;
   _CacheClearStatus _cacheClearStatus = _CacheClearStatus.idle;
 
   @override
@@ -67,6 +70,46 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
         _packageInfo = info;
       });
     }
+  }
+
+  Future<void> _deleteModel(SrEngine model) async {
+    final l10n = AppLocalizations.of(context)!;
+    final material = MaterialLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: Text(l10n.deleteModel(model.displayName)),
+        content: Text(l10n.deleteModelDescription),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(material.cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(material.deleteButtonTooltip),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() {
+      _deleting = model;
+      _lastDeletion = null;
+    });
+    var failed = false;
+    try {
+      await ref.read(homeViewModelProvider.notifier).deleteModel(model);
+    } catch (_) {
+      failed = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      _deleting = null;
+      _lastDeletion = model;
+      _deleteFailed = failed;
+    });
   }
 
   Future<void> _clearCache() async {
@@ -136,7 +179,7 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
                     children: [
                       _audioSettings(l10n, state),
                       const Divider(height: 28),
-                      _appSettings(l10n),
+                      _appSettings(l10n, state),
                     ],
                   ),
                 ),
@@ -283,10 +326,13 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
     );
   }
 
-  Widget _appSettings(AppLocalizations l10n) {
+  Widget _appSettings(AppLocalizations l10n, HomeState state) {
+    final notifier = ref.read(homeViewModelProvider.notifier);
+    final models = SrEngine.values.where(notifier.hasModelFiles).toList();
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final clearing = _cacheClearStatus == _CacheClearStatus.clearing;
+    final busy = clearing || state.isBuilding || _deleting != null;
     final message = switch (_cacheClearStatus) {
       _CacheClearStatus.cleared => l10n.cacheCleared,
       _CacheClearStatus.failed => l10n.cacheClearFailed,
@@ -308,7 +354,7 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: OutlinedButton.icon(
-            onPressed: clearing ? null : _clearCache,
+            onPressed: busy ? null : _clearCache,
             icon: clearing
                 ? const SizedBox.square(
                     dimension: 16,
@@ -333,6 +379,41 @@ class _SettingsDialogState extends ConsumerState<SettingsDialog> {
             ),
           ),
         ],
+        const Divider(height: 28),
+        Text(l10n.downloadedModels, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (models.isNotEmpty)
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            children: [
+              for (final model in models)
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => _deleteModel(model),
+                  icon: _deleting == model
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.delete_outline),
+                  label: Text(l10n.deleteModel(model.displayName)),
+                ),
+            ],
+          )
+        else if (_lastDeletion == null)
+          Text(l10n.noDownloadedModels, style: theme.textTheme.bodySmall),
+        if (_lastDeletion case final model?)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _deleteFailed
+                  ? l10n.modelDeleteFailed(model.displayName)
+                  : l10n.modelDeleted(model.displayName),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: _deleteFailed ? colors.error : colors.onSurface,
+              ),
+            ),
+          ),
         const Divider(height: 28),
         Text(l10n.settingsApp, style: theme.textTheme.titleMedium),
         const SizedBox(height: 12),

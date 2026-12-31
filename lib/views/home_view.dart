@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
@@ -183,8 +182,20 @@ class _HomeViewState extends ConsumerState<HomeView> {
   }
 
   Future<void> _openColabNotebook() async {
-    final info = await PackageInfo.fromPlatform();
-    await launchUrl(Uri.parse(ColabExchange.notebookUrl(info.version)));
+    const url = ColabExchange.notebookUrl;
+    try {
+      if (await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } catch (error) {
+      debugPrint('Colab launch failed: $error');
+    }
+    if (mounted) {
+      _showErrorDialog(AppLocalizations.of(context)!.openColab, url);
+    }
   }
 
   void _openSettings() {
@@ -283,6 +294,13 @@ class _HomeViewState extends ConsumerState<HomeView> {
           ),
         ),
         actions: [
+          if (state.useSuperResolution && state.superResolutionOnColab)
+            IconButton(
+              key: const Key('openColabShortcut'),
+              icon: const Icon(Icons.open_in_new),
+              tooltip: l10n.openColab,
+              onPressed: _openColabNotebook,
+            ),
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: l10n.settings,

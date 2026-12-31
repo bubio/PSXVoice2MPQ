@@ -187,6 +187,31 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsBackendAccountRequired => 'Ett Google-konto krävs';
 
   @override
+  String get downloadedModels => 'Nedladdade modeller';
+
+  @override
+  String deleteModel(String model) {
+    return 'Ta bort $model';
+  }
+
+  @override
+  String get noDownloadedModels => 'Inga modeller har laddats ned.';
+
+  @override
+  String get deleteModelDescription =>
+      'Ljudet i cachen sparas. Modellen laddas ned igen nästa gång den används på den här datorn.';
+
+  @override
+  String modelDeleted(String model) {
+    return '$model har tagits bort';
+  }
+
+  @override
+  String modelDeleteFailed(String model) {
+    return 'Det gick inte att ta bort $model';
+  }
+
+  @override
   String get settingsStorage => 'Cache';
 
   @override

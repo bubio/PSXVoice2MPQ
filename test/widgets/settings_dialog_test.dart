@@ -8,12 +8,23 @@ import 'package:psxvoice2mpq/l10n/app_localizations.dart';
 import 'package:psxvoice2mpq/services/mpq_builder_service.dart';
 import 'package:psxvoice2mpq/services/process_runner.dart';
 import 'package:psxvoice2mpq/services/settings_service.dart';
+import 'package:psxvoice2mpq/services/super_resolution/sr_engine.dart';
 import 'package:psxvoice2mpq/services/super_resolution/super_resolution_service.dart';
 import 'package:psxvoice2mpq/viewmodels/home_viewmodel.dart';
 import 'package:psxvoice2mpq/widgets/settings_dialog.dart';
 
 class _CacheViewModel extends HomeViewModel {
   final bool enableSuperResolution;
+  final models = SrEngine.values.toSet();
+
+  @override
+  bool hasModelFiles(SrEngine model) => models.contains(model);
+
+  @override
+  Future<void> deleteModel(SrEngine model) async {
+    models.remove(model);
+  }
+
   int calls = 0;
   Completer<void> deletion = Completer<void>();
 
@@ -122,6 +133,50 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'deleting a model requires confirmation and keeps the other model',
+    (tester) async {
+      final vm = _CacheViewModel();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [homeViewModelProvider.overrideWith(() => vm)],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SettingsDialog(
+                currentLocaleKey: 'system',
+                onLocaleChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final button = find.text('Delete FlashSR');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Cached audio will be kept'), findsOneWidget);
+      final material = MaterialLocalizations.of(
+        tester.element(find.byType(AlertDialog)),
+      );
+      await tester.tap(find.text(material.cancelButtonLabel));
+      await tester.pumpAndSettle();
+      expect(vm.models, contains(SrEngine.flashSr));
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(material.deleteButtonTooltip));
+      await tester.pumpAndSettle();
+      expect(vm.models, {SrEngine.voiceFixer});
+      expect(find.text('Deleted FlashSR'), findsOneWidget);
+      expect(button, findsNothing);
+      expect(find.text('Delete VoiceFixer V2'), findsOneWidget);
+      expect(vm.calls, 0);
+    },
+  );
 
   testWidgets(
     'cache deletion shows one result inside settings and blocks repeated taps',

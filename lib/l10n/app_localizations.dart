@@ -422,6 +422,42 @@ abstract class AppLocalizations {
   /// **'A Google Account is required'**
   String get settingsBackendAccountRequired;
 
+  /// No description provided for @downloadedModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded models'**
+  String get downloadedModels;
+
+  /// No description provided for @deleteModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {model}'**
+  String deleteModel(String model);
+
+  /// No description provided for @noDownloadedModels.
+  ///
+  /// In en, this message translates to:
+  /// **'No models downloaded.'**
+  String get noDownloadedModels;
+
+  /// No description provided for @deleteModelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached audio will be kept. The next local build using this model will download it again.'**
+  String get deleteModelDescription;
+
+  /// No description provided for @modelDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {model}'**
+  String modelDeleted(String model);
+
+  /// No description provided for @modelDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete {model}'**
+  String modelDeleteFailed(String model);
+
   /// No description provided for @settingsStorage.
   ///
   /// In en, this message translates to:

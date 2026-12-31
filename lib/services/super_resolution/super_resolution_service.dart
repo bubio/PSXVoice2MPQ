@@ -102,12 +102,33 @@ class SuperResolutionService {
     @visibleForTesting this._flashSrLoader,
   });
 
-  String get modelDir =>
-      _modelDir ??
-      p.join(PathConstants.getAppDataDir(), 'models', engine.modelId);
+  String get modelsDir => p.join(PathConstants.getAppDataDir(), 'models');
 
-  String get cacheDir =>
-      _cacheDir ?? p.join(PathConstants.getCacheDir(), 'sr', engine.modelId);
+  String get modelDir => _modelDir ?? p.join(modelsDir, engine.modelId);
+
+  // Only manage app-owned downloads, never an externally supplied modelDir.
+  Directory _downloadDir(SrEngine model) =>
+      Directory(p.join(modelsDir, model.modelId));
+
+  bool hasModelFiles(SrEngine model) {
+    // Clearing partial downloads can leave empty directories behind.
+    try {
+      return _downloadDir(model)
+          .listSync(recursive: true, followLinks: false)
+          .any((entry) => entry is File && !entry.path.endsWith('.part'));
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  Future<void> deleteModel(SrEngine model) async {
+    final dir = _downloadDir(model);
+    if (await dir.exists()) await dir.delete(recursive: true);
+  }
+
+  String get cacheRoot => p.join(PathConstants.getCacheDir(), 'sr');
+
+  String get cacheDir => _cacheDir ?? p.join(cacheRoot, engine.modelId);
 
   /// FlashSR intermediates; a cancelled run resumes from them.
   String get _workDir => p.join(cacheDir, 'work');

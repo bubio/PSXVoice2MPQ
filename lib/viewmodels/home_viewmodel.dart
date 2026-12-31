@@ -146,6 +146,7 @@ class HomeViewModel extends Notifier<HomeState> {
   /// Result zips already imported, so they are not offered again.
   final _importedResults = <String>{};
   Future<void>? _clearingWorkFiles;
+  bool _deletingModel = false;
 
   /// Creates the downloader for an engine's model (replaced in tests).
   final ModelDownloader Function(SrEngine engine, String modelDir)
@@ -337,6 +338,25 @@ class HomeViewModel extends Notifier<HomeState> {
     return count;
   }
 
+  bool hasModelFiles(SrEngine model) => _superResolution.hasModelFiles(model);
+
+  Future<void> deleteModel(SrEngine model) async {
+    if (state.isBuilding || _deletingModel || _clearingWorkFiles != null) {
+      throw StateError('Model files are in use');
+    }
+    _deletingModel = true;
+    try {
+      await _superResolution.deleteModel(model);
+    } finally {
+      _deletingModel = false;
+      if (ref.mounted) {
+        state = state.copyWith(
+          superResolutionAvailable: _superResolution.isModelInstalled,
+        );
+      }
+    }
+  }
+
   /// Deletes the intermediate files of every build (see [clearWorkFiles]),
   /// so the next build or Colab export starts over.
   Future<void> clearWorkFiles() => _clearingWorkFiles ??= _clearWorkFiles()
@@ -345,7 +365,7 @@ class HomeViewModel extends Notifier<HomeState> {
   Future<void> _clearWorkFiles() async {
     await work_files.clearWorkFiles(
       cacheDir: PathConstants.getCacheDir(),
-      modelsDir: p.join(PathConstants.getAppDataDir(), 'models'),
+      modelsDir: _superResolution.modelsDir,
       tempDir: Directory.systemTemp.path,
       colabDirs: [
         if (state.outputPath.isNotEmpty) state.outputPath,
@@ -383,7 +403,7 @@ class HomeViewModel extends Notifier<HomeState> {
   /// Builds the MPQs. When the model of the local engine is missing, it is
   /// downloaded first, as the first step of the build.
   Future<void> startBuild() async {
-    if (!state.canBuild) return;
+    if (!state.canBuild || _deletingModel) return;
     _stop = null;
     var mode = state.superResolutionMode;
     var priorLogs = const <String>[];

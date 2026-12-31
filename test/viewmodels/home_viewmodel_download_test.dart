@@ -18,6 +18,15 @@ import 'package:psxvoice2mpq/services/super_resolution/sr_engine.dart';
 import 'package:psxvoice2mpq/services/super_resolution/super_resolution_service.dart';
 import 'package:psxvoice2mpq/viewmodels/home_viewmodel.dart';
 
+class _TestModels extends SuperResolutionService {
+  @override
+  final String modelsDir;
+
+  _TestModels(Directory dir)
+    : modelsDir = p.join(dir.path, 'models'),
+      super(cacheDir: p.join(dir.path, 'cache'));
+}
+
 /// Local super-resolution with VoiceFixer turned on, without touching the
 /// real settings file.
 class _Settings extends SettingsService {
@@ -106,10 +115,7 @@ void main() {
     });
 
     builder = _Builder();
-    sr = SuperResolutionService(
-      modelDir: p.join(dir.path, 'models'),
-      cacheDir: p.join(dir.path, 'cache'),
-    );
+    sr = _TestModels(dir);
     container = ProviderContainer(
       overrides: [
         homeViewModelProvider.overrideWith(
@@ -180,10 +186,38 @@ void main() {
     },
   );
 
+  test(
+    'deleting one model keeps cache and other models, then downloads again',
+    () async {
+      await ready();
+      await vm().startBuild();
+      await untilStopped();
+      final other = File(
+        p.join(sr.modelsDir, SrEngine.flashSr.modelId, 'mlx', 'lib.dylib'),
+      );
+      final cached = File(p.join(sr.cacheDir, 'voice.wav'));
+      await other.create(recursive: true);
+      await cached.create(recursive: true);
+      await vm().deleteModel(SrEngine.voiceFixer);
+      expect(state().superResolutionAvailable, isFalse);
+      expect(state().superResolutionActive, isTrue);
+      expect(vm().hasModelFiles(SrEngine.voiceFixer), isFalse);
+      expect(await other.exists(), isTrue);
+      expect(await cached.exists(), isTrue);
+      await vm().startBuild();
+      await untilStopped();
+      expect(state().superResolutionAvailable, isTrue);
+      await vm().deleteModel(SrEngine.flashSr);
+      expect(await other.exists(), isFalse);
+      expect(state().superResolutionAvailable, isTrue);
+    },
+  );
+
   test('building without super-resolution stops the download', () async {
     await ready();
     stall = true;
     final build = vm().startBuild();
+    await expectLater(vm().deleteModel(SrEngine.voiceFixer), throwsStateError);
     // Before any data arrives: the request itself must stop.
     await untilDownloading();
     vm().buildWithoutSuperResolution();

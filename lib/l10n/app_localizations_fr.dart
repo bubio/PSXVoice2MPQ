@@ -194,6 +194,31 @@ class AppLocalizationsFr extends AppLocalizations {
       'Un compte Google est nécessaire';
 
   @override
+  String get downloadedModels => 'Modèles téléchargés';
+
+  @override
+  String deleteModel(String model) {
+    return 'Supprimer $model';
+  }
+
+  @override
+  String get noDownloadedModels => 'Aucun modèle téléchargé.';
+
+  @override
+  String get deleteModelDescription =>
+      'Les fichiers audio en cache seront conservés. Le modèle sera téléchargé à nouveau lors de sa prochaine utilisation sur cet ordinateur.';
+
+  @override
+  String modelDeleted(String model) {
+    return '$model supprimé';
+  }
+
+  @override
+  String modelDeleteFailed(String model) {
+    return 'Impossible de supprimer $model';
+  }
+
+  @override
   String get settingsStorage => 'Cache';
 
   @override

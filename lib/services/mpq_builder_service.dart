@@ -703,6 +703,7 @@ class MpqBuilderService {
     onProgress(progress);
 
     var processed = 0;
+    var converted = 0;
     var fromCache = 0;
     var notCached = 0;
     final progressStart = progress.percentage;
@@ -739,7 +740,11 @@ class MpqBuilderService {
           progress = progress.copyWith(currentFile: name);
         case SuperResolutionDone(:final cached):
           processed++;
-          if (cached) fromCache++;
+          if (cached) {
+            fromCache++;
+          } else {
+            converted++;
+          }
         case SuperResolutionNotCached():
           processed++;
           notCached++;
@@ -760,7 +765,9 @@ class MpqBuilderService {
     yield progress = progress.addLog(
       _cancelled
           ? 'Super-resolution cancelled.'
-          : 'Super-resolution: $processed files ($fromCache from cache).',
+          : 'Super-resolution [${_superResolution.engine.modelId}]: '
+                '$converted converted, $fromCache from cache, '
+                '${processed - converted - fromCache} unchanged.',
     );
     if (notCached > 0) {
       yield progress = progress.addLog(

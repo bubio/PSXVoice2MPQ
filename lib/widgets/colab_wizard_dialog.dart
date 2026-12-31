@@ -220,17 +220,14 @@ class _ColabWizardDialogState extends ConsumerState<ColabWizardDialog> {
           _Done(l10n.colabStep3Found(p.normalize(result)))
         else if (!complete)
           Text(l10n.colabStep3NotFound),
-        if (!complete || result != null) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const Key('colabChooseFileButton'),
-            onPressed: _importing ? null : _chooseResult,
-            icon: const Icon(Icons.folder_open, size: 18),
-            label: Text(
-              result == null ? l10n.chooseFile : l10n.chooseOtherFile,
-            ),
-          ),
-        ],
+        // Allow a corrected notebook result to replace already cached voices.
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('colabChooseFileButton'),
+          onPressed: _importing ? null : _chooseResult,
+          icon: const Icon(Icons.folder_open, size: 18),
+          label: Text(result == null ? l10n.chooseFile : l10n.chooseOtherFile),
+        ),
         if (_importing) ...[
           const SizedBox(height: 12),
           const LinearProgressIndicator(),

@@ -186,6 +186,31 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsBackendAccountRequired => 'Googleアカウントが必要です';
 
   @override
+  String get downloadedModels => 'ダウンロード済みモデル';
+
+  @override
+  String deleteModel(String model) {
+    return '$model を削除';
+  }
+
+  @override
+  String get noDownloadedModels => 'ダウンロード済みのモデルはありません。';
+
+  @override
+  String get deleteModelDescription =>
+      '高音質化した音声はキャッシュに残ります。次にこのモデルをこのPCで使うときに再ダウンロードします。';
+
+  @override
+  String modelDeleted(String model) {
+    return '$model を削除しました';
+  }
+
+  @override
+  String modelDeleteFailed(String model) {
+    return '$model を削除できませんでした';
+  }
+
+  @override
   String get settingsStorage => 'キャッシュ';
 
   @override

@@ -55,6 +55,12 @@ void main() {
     );
 
     expect(count, 1);
+    expect(
+      ColabExchange.notebookUrl,
+      'https://colab.research.google.com/github/bubio/PSXVoice2MPQ/blob/'
+      '${ColabExchange.notebookRef}/colab/super_resolution.ipynb',
+    );
+    expect(ColabExchange.notebookRef, isNot('v1.2.3'));
     final zip = readZip(zipPath);
     final hash = sha256.convert(a).toString();
     expect(zip.findFile('wav/$hash.wav')!.content, a);
@@ -63,7 +69,7 @@ void main() {
     );
     expect(manifest, {
       'appVersion': '1.2.3',
-      'codeRef': 'v1.2.3',
+      'codeRef': ColabExchange.notebookRef,
       'modelId': 'test-model',
       'files': [
         {'name': 'A1.WAV', 'sha256': hash},

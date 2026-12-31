@@ -113,6 +113,9 @@ void main() {
         ),
       ),
     );
+    if (fromHome) {
+      expect(find.byKey(const Key('openColabShortcut')), findsOne);
+    }
     await tester.tap(
       fromHome ? find.byKey(const Key('colabStartButton')) : find.text('open'),
     );
@@ -165,6 +168,22 @@ void main() {
       expect(find.text('Step 1 of 2'), findsOne);
     },
   );
+
+  testWidgets('a corrected Colab result can replace a complete cache', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      _state(input: _input(3, 3)),
+      picked: '/dl/sr_output-3.zip',
+    );
+    expect(enabled(tester, 'colabBuildButton'), isTrue);
+    await tester.tap(find.byKey(const Key('colabChooseFileButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('colabImportBuildButton')));
+    await tester.pumpAndSettle();
+    expect(calls, ['import /dl/sr_output-3.zip']);
+  });
 
   testWidgets('without a downloaded result, the user picks the file', (
     tester,

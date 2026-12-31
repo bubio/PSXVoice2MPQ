@@ -17,21 +17,15 @@ import 'wav_io.dart';
 class ColabExchange {
   static const inputZipName = 'sr_input.zip';
 
-  /// Git ref of the notebook and of the code it downloads: the release tag
-  /// `v<appVersion>`.
-  ///
-  /// `--dart-define=COLAB_NOTEBOOK_REF=<branch>` uses another revision, for
-  /// trying a notebook before it is released (development builds have no
-  /// tag yet).
-  static String codeRef(String appVersion) {
-    const ref = String.fromEnvironment('COLAB_NOTEBOOK_REF');
-    return ref.isEmpty ? 'v$appVersion' : ref;
-  }
+  // Update this pin after publishing and testing a new notebook.
+  static const notebookRef = String.fromEnvironment(
+    'COLAB_NOTEBOOK_REF',
+    defaultValue: 'c371ea2bd3f4b0c8fcf758f3c92c6bfa43c90f6a',
+  );
 
-  /// Notebook for this app version, opened in Colab straight from GitHub.
-  static String notebookUrl(String appVersion) =>
+  static const notebookUrl =
       'https://colab.research.google.com/github/bubio/PSXVoice2MPQ/blob/'
-      '${codeRef(appVersion)}/colab/super_resolution.ipynb';
+      '$notebookRef/colab/super_resolution.ipynb';
 
   static final _entryName = RegExp(r'^wav/([0-9a-f]{64})\.wav$');
 
@@ -79,7 +73,7 @@ class ColabExchange {
           'manifest.json',
           jsonEncode({
             'appVersion': appVersion,
-            'codeRef': codeRef(appVersion),
+            'codeRef': notebookRef,
             'modelId': modelId,
             if (assetsPath != null) 'sourceId': _sourceId(assetsPath),
             'files': [
