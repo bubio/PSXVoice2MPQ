@@ -90,6 +90,7 @@ jobs:
           tap="$(brew --repository)/Library/Taps/bubio"
           mkdir -p "$tap"
           ln -s "$PWD" "$tap/homebrew-psxvoice2mpq"
+          brew trust --cask bubio/psxvoice2mpq/psxvoice2mpq
           brew audit --cask --online bubio/psxvoice2mpq/psxvoice2mpq
 
       - name: Commit and push
