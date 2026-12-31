@@ -28,9 +28,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get buildMpq => 'Skapa MPQ';
 
   @override
-  String get building => 'Skapar...';
-
-  @override
   String get browse => 'Bläddra';
 
   @override
@@ -111,7 +108,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String enhancingAudio(String streamName) {
-    return 'Förbättrar röster i $streamName med VoiceFixer...';
+    return 'Förbättrar röster i $streamName...';
   }
 
   @override
@@ -127,6 +124,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cacheCleared => 'Cache rensad';
 
   @override
+  String get cacheClearFailed => 'Det gick inte att rensa cachen';
+
+  @override
   String get version => 'Version';
 
   @override
@@ -139,33 +139,129 @@ class AppLocalizationsSv extends AppLocalizations {
   String get superResolutionSection => 'Röstförbättring';
 
   @override
-  String get enableSuperResolution => 'Förbättra röstkvaliteten (VoiceFixer)';
+  String get enableSuperResolution => 'Förbättra röstkvaliteten';
 
   @override
   String get superResolutionNote =>
       'Konverterar 11 kHz-rösterna till 44,1 kHz. Det tar en stund (ungefär hälften av ljudets längd på en snabb dator, cirka en timme per språk).';
 
   @override
-  String get superResolutionModelMissing =>
-      'VoiceFixer-modellen är inte installerad.';
-
-  @override
-  String downloadModel(String size) {
-    return 'Ladda ned modellen ($size)';
+  String superResolutionModelDownloadNote(String model, String size) {
+    return '$model-modellen ($size) laddas ned när det första bygget startar.';
   }
 
   @override
-  String downloadingModel(int percent) {
-    return 'Laddar ned modellen... $percent %';
+  String get superResolutionEngine => 'Modell';
+
+  @override
+  String get settingsSpeedPriority => 'Snabbare bearbetning';
+
+  @override
+  String get settingsQualityPriority => 'Mer ljuddetalj';
+
+  @override
+  String get settingsProcessingLoad => 'Bearbetningsbelastning';
+
+  @override
+  String get settingsLocalModel => 'Lokal modell';
+
+  @override
+  String get settingsVoiceFixerLoad => 'Lättare';
+
+  @override
+  String get settingsFlashSrLoad => 'Tyngre';
+
+  @override
+  String get settingsBackendCpu => 'Bearbetas med CPU';
+
+  @override
+  String get settingsBackendMlx => 'GPU-bearbetning med MLX';
+
+  @override
+  String get settingsBackendColab => 'Moln-GPU i webbläsaren';
+
+  @override
+  String get settingsBackendGpuRequired => 'FlashSR kräver en GPU som stöds';
+
+  @override
+  String get settingsBackendAccountRequired => 'Ett Google-konto krävs';
+
+  @override
+  String get downloadedModels => 'Nedladdade modeller';
+
+  @override
+  String deleteModel(String model) {
+    return 'Ta bort $model';
   }
 
   @override
-  String modelDownloadFailed(String error) {
-    return 'Nedladdningen misslyckades: $error';
+  String get noDownloadedModels => 'Inga modeller har laddats ned.';
+
+  @override
+  String get deleteModelDescription =>
+      'Ljudet i cachen sparas. Modellen laddas ned igen nästa gång den används på den här datorn.';
+
+  @override
+  String modelDeleted(String model) {
+    return '$model har tagits bort';
   }
 
   @override
-  String get superResolutionBackend => 'Kör på:';
+  String modelDeleteFailed(String model) {
+    return 'Det gick inte att ta bort $model';
+  }
+
+  @override
+  String get settingsStorage => 'Cache';
+
+  @override
+  String get settingsCacheDescription =>
+      'Rensa förbättrat ljud och tillfälliga byggfiler.';
+
+  @override
+  String get settingsApp => 'App';
+
+  @override
+  String get settingsFirstBuildDownload =>
+      'Modellen hämtas automatiskt vid första bygget.';
+
+  @override
+  String get flashSrNote =>
+      'Konverterar 11 kHz-rösterna till 44,1 kHz på grafikprocessorn i en Mac med Apple Silicon (macOS 14 eller senare). Det tar en stund (cirka 2,5 timmar per språk).';
+
+  @override
+  String get flashSrLocalUnsupported =>
+      'FlashSR körs i appen bara på en Mac med Apple Silicon (macOS 14 eller senare). Använd Google Colab på den här datorn.';
+
+  @override
+  String downloadingModel(String model) {
+    return 'Laddar ned $model-modellen...';
+  }
+
+  @override
+  String get modelDownloadFailed => 'Nedladdningen av modellen misslyckades';
+
+  @override
+  String get buildCancelled => 'Avbrutet';
+
+  @override
+  String get modelDownloadCancelTitle => 'Avbryta nedladdningen av modellen?';
+
+  @override
+  String get modelDownloadCancelMessage =>
+      'Du kan fortsätta utan förbättring eller avbryta bygget. Det som redan laddats ned sparas, och nästa bygge fortsätter därifrån.';
+
+  @override
+  String get continueModelDownload => 'Fortsätt ladda ned';
+
+  @override
+  String get stopBuild => 'Avbryt bygget';
+
+  @override
+  String get buildWithoutSuperResolution => 'Fortsätt utan förbättring';
+
+  @override
+  String get superResolutionBackend => 'Kör på';
 
   @override
   String get backendLocal => 'Den här datorn';
@@ -183,21 +279,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String colabImportFailed(String error) {
     return 'Importen misslyckades: $error';
   }
-
-  @override
-  String get colabStep1Title => 'Exportera rösterna';
-
-  @override
-  String colabStep1Done(int count, String path) {
-    return '$count röster exporterade: $path';
-  }
-
-  @override
-  String get colabStep1Nothing =>
-      'Alla röster är redan förbättrade. Bygg i steg 3.';
-
-  @override
-  String get colabExport => 'Exportera';
 
   @override
   String get openFolder => 'Öppna mappen';
@@ -231,10 +312,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chooseOtherFile => 'Välj en annan fil';
 
   @override
-  String get buildWithoutImport =>
-      'Bygg utan import (röster som inte förbättrats behåller originalkvaliteten)';
-
-  @override
   String get colabStart => 'Förbättra i Colab och bygg…';
 
   @override
@@ -242,18 +319,8 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String colabStepOf(int step) {
-    return 'Steg $step av 3';
+    return 'Steg $step av 2';
   }
-
-  @override
-  String get colabStep1Explain =>
-      'Samlar rösterna som ännu inte förbättrats i sr_input.zip i utdatamappen. I nästa steg laddar du upp filen till Colab.';
-
-  @override
-  String get colabExporting => 'Exporterar…';
-
-  @override
-  String get colabReexport => 'Exportera igen';
 
   @override
   String get colabStep2Open => 'Tryck på ”Öppna Colab” nedan.';
@@ -263,7 +330,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get colabStep2Upload =>
-      'När en fil efterfrågas väljer du sr_input.zip i utdatamappen.';
+      'En liten knapp ”Välj filer” visas under den första cellen (Input). Klicka på den och välj sr_input.zip i utdatamappen.';
 
   @override
   String get colabStep2Wait =>

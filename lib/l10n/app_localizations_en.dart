@@ -28,9 +28,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buildMpq => 'Build MPQ';
 
   @override
-  String get building => 'Building...';
-
-  @override
   String get browse => 'Browse';
 
   @override
@@ -112,7 +109,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String enhancingAudio(String streamName) {
-    return 'Enhancing voices in $streamName with VoiceFixer...';
+    return 'Enhancing voices in $streamName...';
   }
 
   @override
@@ -128,6 +125,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cacheCleared => 'Cache cleared';
 
   @override
+  String get cacheClearFailed => 'Could not clear the cache';
+
+  @override
   String get version => 'Version';
 
   @override
@@ -140,33 +140,129 @@ class AppLocalizationsEn extends AppLocalizations {
   String get superResolutionSection => 'Voice enhancement';
 
   @override
-  String get enableSuperResolution => 'Enhance voice quality (VoiceFixer)';
+  String get enableSuperResolution => 'Enhance voice quality';
 
   @override
   String get superResolutionNote =>
       'Converts the 11 kHz voices to 44.1 kHz. This takes a while (about half the audio length on a fast PC; about an hour per language).';
 
   @override
-  String get superResolutionModelMissing =>
-      'The VoiceFixer model is not installed.';
-
-  @override
-  String downloadModel(String size) {
-    return 'Download model ($size)';
+  String superResolutionModelDownloadNote(String model, String size) {
+    return 'The $model model ($size) is downloaded at the start of the first build.';
   }
 
   @override
-  String downloadingModel(int percent) {
-    return 'Downloading model... $percent%';
+  String get superResolutionEngine => 'Model';
+
+  @override
+  String get settingsSpeedPriority => 'Faster processing';
+
+  @override
+  String get settingsQualityPriority => 'Finer audio detail';
+
+  @override
+  String get settingsProcessingLoad => 'Processing load';
+
+  @override
+  String get settingsLocalModel => 'Local model';
+
+  @override
+  String get settingsVoiceFixerLoad => 'Lighter';
+
+  @override
+  String get settingsFlashSrLoad => 'Heavier';
+
+  @override
+  String get settingsBackendCpu => 'Runs on the CPU';
+
+  @override
+  String get settingsBackendMlx => 'Runs on the GPU with MLX';
+
+  @override
+  String get settingsBackendColab => 'Cloud GPU in the browser';
+
+  @override
+  String get settingsBackendGpuRequired => 'FlashSR needs a supported GPU';
+
+  @override
+  String get settingsBackendAccountRequired => 'A Google Account is required';
+
+  @override
+  String get downloadedModels => 'Downloaded models';
+
+  @override
+  String deleteModel(String model) {
+    return 'Delete $model';
   }
 
   @override
-  String modelDownloadFailed(String error) {
-    return 'Download failed: $error';
+  String get noDownloadedModels => 'No models downloaded.';
+
+  @override
+  String get deleteModelDescription =>
+      'Cached audio will be kept. The next local build using this model will download it again.';
+
+  @override
+  String modelDeleted(String model) {
+    return 'Deleted $model';
   }
 
   @override
-  String get superResolutionBackend => 'Run on:';
+  String modelDeleteFailed(String model) {
+    return 'Could not delete $model';
+  }
+
+  @override
+  String get settingsStorage => 'Cache';
+
+  @override
+  String get settingsCacheDescription =>
+      'Clear enhanced audio and temporary build files.';
+
+  @override
+  String get settingsApp => 'App';
+
+  @override
+  String get settingsFirstBuildDownload =>
+      'The model downloads automatically on the first build.';
+
+  @override
+  String get flashSrNote =>
+      'Converts the 11 kHz voices to 44.1 kHz on the GPU of a Mac with Apple Silicon (macOS 14 or later). This takes a while (about 2.5 hours per language).';
+
+  @override
+  String get flashSrLocalUnsupported =>
+      'FlashSR runs in the app only on a Mac with Apple Silicon (macOS 14 or later). On this computer, use Google Colab.';
+
+  @override
+  String downloadingModel(String model) {
+    return 'Downloading the $model model...';
+  }
+
+  @override
+  String get modelDownloadFailed => 'Model download failed';
+
+  @override
+  String get buildCancelled => 'Cancelled';
+
+  @override
+  String get modelDownloadCancelTitle => 'Stop the model download?';
+
+  @override
+  String get modelDownloadCancelMessage =>
+      'You can build without super-resolution, or stop the build. The downloaded part is kept, and the next build continues from there.';
+
+  @override
+  String get continueModelDownload => 'Keep downloading';
+
+  @override
+  String get stopBuild => 'Stop the build';
+
+  @override
+  String get buildWithoutSuperResolution => 'Build without super-resolution';
+
+  @override
+  String get superResolutionBackend => 'Run on';
 
   @override
   String get backendLocal => 'This PC';
@@ -184,21 +280,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String colabImportFailed(String error) {
     return 'Import failed: $error';
   }
-
-  @override
-  String get colabStep1Title => 'Export the voices';
-
-  @override
-  String colabStep1Done(int count, String path) {
-    return 'Exported $count voices: $path';
-  }
-
-  @override
-  String get colabStep1Nothing =>
-      'All voices are already enhanced. Build in step 3.';
-
-  @override
-  String get colabExport => 'Export';
 
   @override
   String get openFolder => 'Open folder';
@@ -232,10 +313,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseOtherFile => 'Choose another file';
 
   @override
-  String get buildWithoutImport =>
-      'Build without importing (voices not enhanced keep the original quality)';
-
-  @override
   String get colabStart => 'Enhance on Colab and build…';
 
   @override
@@ -243,18 +320,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String colabStepOf(int step) {
-    return 'Step $step of 3';
+    return 'Step $step of 2';
   }
-
-  @override
-  String get colabStep1Explain =>
-      'Collects the voices that still need enhancing into sr_input.zip in the output folder. You will upload this file to Colab in the next step.';
-
-  @override
-  String get colabExporting => 'Exporting…';
-
-  @override
-  String get colabReexport => 'Export again';
 
   @override
   String get colabStep2Open => 'Press \"Open Colab\" below.';
@@ -264,7 +331,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colabStep2Upload =>
-      'When asked for a file, choose sr_input.zip in the output folder.';
+      'A small \"Choose Files\" button appears under the first cell (Input). Click it and choose sr_input.zip in the output folder.';
 
   @override
   String get colabStep2Wait =>

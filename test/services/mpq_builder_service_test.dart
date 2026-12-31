@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
+import 'package:crypto/crypto.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -11,9 +12,13 @@ import 'package:psxvoice2mpq/services/mpq_builder_service.dart';
 import 'package:psxvoice2mpq/services/process_runner.dart';
 import 'package:psxvoice2mpq/services/stormlib_service.dart';
 import 'package:psxvoice2mpq/services/super_resolution/colab_exchange.dart';
+import 'package:psxvoice2mpq/services/super_resolution/flash_sr.dart';
+import 'package:psxvoice2mpq/services/super_resolution/sr_engine.dart';
 import 'package:psxvoice2mpq/services/super_resolution/super_resolution_service.dart';
 import 'package:psxvoice2mpq/services/super_resolution/wav_io.dart';
 
+import '../../tool/sample_stream.dart' show sampleStream;
+import '../support/local_test_data.dart';
 import '../support/synthetic_stream.dart';
 
 /// Reports no external tools, so the build takes the WAV-only path
@@ -51,6 +56,38 @@ class _RecordingStormLibService extends StormLibService {
             .readAsBytesSync(),
     };
     return MpqCreateResult.success(mpqPath);
+  }
+}
+
+// Redirect the root only, preserving the production model-specific paths.
+class _LocalCache extends SuperResolutionService {
+  @override
+  final String cacheRoot;
+
+  _LocalCache(this.cacheRoot) : super(modelDir: p.join(cacheRoot, 'no-model'));
+}
+
+class _ProgressSuperResolution extends SuperResolutionService {
+  _ProgressSuperResolution(SrEngine engine) : super(engine: engine);
+
+  @override
+  Stream<SuperResolutionEvent> enhance(
+    List<String> wavPaths, {
+    bool cacheOnly = false,
+  }) async* {
+    if (engine == SrEngine.flashSr) {
+      for (final stage in FlashSrStage.values) {
+        yield SuperResolutionStageProgress(stage, 0, 2);
+        yield SuperResolutionStageProgress(stage, 1, 2);
+        yield SuperResolutionStageProgress(stage, 2, 2);
+      }
+    }
+    for (var i = 0; i < wavPaths.length; i++) {
+      if (engine == SrEngine.voiceFixer) {
+        yield SuperResolutionProgress(i, 0.5);
+      }
+      yield SuperResolutionDone(i, cached: false);
+    }
   }
 }
 
@@ -107,6 +144,130 @@ void main() {
       }
     });
 
+    test('sample input limits the MPQ to the requested voices', () async {
+      final sample = Directory(p.join(inputDir.path, 'sample'));
+      await sampleStream(File(p.join(inputDir.path, 'STREAM1.DIR')), sample, 2);
+      final progress = await service.build(sample.path, outputDir.path).last;
+      expect(progress.stepKey, BuildStepKey.complete);
+      expect(
+        stormLib.archives.values.single.keys,
+        unorderedEquals(syntheticMappedEntries.values.take(2)),
+      );
+    });
+
+    test(
+      'Japanese sample builds three WAVs from the original STREAM5',
+      () async {
+        final sample = Directory(p.join(inputDir.path, 'sample'));
+        await sampleStream(File('assets/test/STREAM5.DIR'), sample, 3);
+        final progress = await service.build(sample.path, outputDir.path).last;
+        expect(progress.stepKey, BuildStepKey.complete);
+        final files = stormLib.archives[p.join(outputDir.path, 'ja.mpq')]!;
+        expect(files.keys, unorderedEquals(syntheticMappedEntries.values));
+        expect(files.values.every((wav) => wav.length > 44), isTrue);
+      },
+      skip: skipWithoutLocalTestData,
+    );
+
+    for (final engine in SrEngine.values) {
+      test(
+        '${engine.displayName} advances the overall bar during inference',
+        () async {
+          final updates =
+              await MpqBuilderService(
+                    processRunner: _NoToolsProcessRunner(),
+                    stormLibService: stormLib,
+                    superResolutionService: _ProgressSuperResolution(engine),
+                  )
+                  .build(
+                    inputDir.path,
+                    outputDir.path,
+                    superResolution: SuperResolutionMode.local,
+                  )
+                  .toList();
+
+          final enhancing = updates
+              .where((p) => p.stepKey == BuildStepKey.enhancingAudio)
+              .toList();
+          expect(enhancing.first.percentage, lessThan(0.1));
+          expect(enhancing.last.percentage, greaterThan(0.9));
+          expect(
+            enhancing.any(
+              (p) =>
+                  p.percentage > enhancing.first.percentage &&
+                  p.processedFiles == 0,
+            ),
+            isTrue,
+          );
+          for (var i = 1; i < updates.length; i++) {
+            expect(
+              updates[i].percentage + 1e-12,
+              greaterThanOrEqualTo(updates[i - 1].percentage),
+            );
+          }
+          expect(updates.last.percentage, 1.0);
+          expect(
+            updates.last.logs.join('\n'),
+            contains(
+              '[${engine.modelId}]: 3 converted, 0 from cache, 0 unchanged',
+            ),
+          );
+        },
+      );
+    }
+
+    test('local VoiceFixer → FlashSR → VoiceFixer reuses the right audio at the same output path', () async {
+      final sr = _LocalCache(cacheDir.path);
+      final builder = MpqBuilderService(
+        processRunner: _NoToolsProcessRunner(),
+        stormLibService: stormLib,
+        superResolutionService: sr,
+      );
+      final archive = p.join(outputDir.path, 'en.mpq');
+      await builder.build(inputDir.path, outputDir.path).last;
+      final original = stormLib.archives[archive]!.values.first;
+      final hash = sha256.convert(original);
+      final length = decodePcm16Mono(original)!.samples.length * 4;
+      final expected = <SrEngine, Uint8List>{};
+      for (final engine in SrEngine.values) {
+        final samples = Float32List(length)
+          ..first = engine == SrEngine.voiceFixer ? 0.5 : -0.5;
+        final audio = expected[engine] = encodePcm16Mono(samples, 44100);
+        final file = File(p.join(cacheDir.path, engine.modelId, '$hash.wav'));
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(audio);
+      }
+
+      for (final engine in [
+        SrEngine.voiceFixer,
+        SrEngine.flashSr,
+        SrEngine.voiceFixer,
+      ]) {
+        sr.engine = engine;
+        final previous = stormLib.archives[archive];
+        final progress = await builder
+            .build(
+              inputDir.path,
+              outputDir.path,
+              superResolution: SuperResolutionMode.local,
+            )
+            .last;
+        expect(progress.stepKey, BuildStepKey.complete);
+        expect(
+          progress.logs.join('\n'),
+          contains(
+            '[${engine.modelId}]: 0 converted, 3 from cache, 0 unchanged',
+          ),
+        );
+        final files = stormLib.archives[archive]!;
+        expect(identical(files, previous), isFalse);
+        expect(files.keys, unorderedEquals(syntheticMappedEntries.values));
+        for (final audio in files.values) {
+          expect(audio, orderedEquals(expected[engine]!));
+        }
+      }
+    });
+
     test('Colab round trip: export, import the result, build', () async {
       final exported = await service
           .exportForColab(inputDir.path, outputDir.path, appVersion: '9.9.9')
@@ -137,8 +298,10 @@ void main() {
       }
       final resultPath = p.join(outputDir.path, 'sr_output.zip');
       File(resultPath).writeAsBytesSync(ZipEncoder().encodeBytes(result));
-      final imported = await ColabExchange(cacheDir: cacheDir.path)
-          .importResult(resultPath);
+      final imported = await ColabExchange(
+        cacheDir: cacheDir.path,
+        modelId: SrEngine.voiceFixer.modelId,
+      ).importResult(resultPath);
       expect(imported, 1);
 
       final progress = await service

@@ -8,10 +8,12 @@ import 'package:path/path.dart' as p;
 import 'package:psxvoice2mpq/core/di/service_locator.dart';
 import 'package:psxvoice2mpq/main.dart' as app;
 import 'package:psxvoice2mpq/services/super_resolution/super_resolution_service.dart';
+import 'package:psxvoice2mpq/services/super_resolution/sr_engine.dart';
 import 'package:psxvoice2mpq/services/super_resolution/wav_io.dart';
 import 'package:psxvoice2mpq/viewmodels/home_viewmodel.dart';
 import 'package:psxvoice2mpq/views/home_view.dart';
 import 'package:psxvoice2mpq/widgets/folder_selector.dart';
+import 'package:psxvoice2mpq/widgets/settings_dialog.dart';
 
 import '../test/support/synthetic_stream.dart';
 
@@ -65,7 +67,7 @@ void main() {
   });
 
   testWidgets(
-    'download the model from settings, enable it and build at 44.1kHz',
+    'enable it in settings, build, and download the model as part of the build',
     skip: !_enabled,
     timeout: const Timeout(Duration(minutes: 40)),
     (tester) async {
@@ -80,44 +82,27 @@ void main() {
       await tester.pumpAndSettle();
       await _screenshot(tester, '1_settings');
 
-      // Turning it on shows the download button while the model is missing.
       if (!state().useSuperResolution) {
-        await tester.tap(find.byType(CheckboxListTile));
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+      }
+      if (state().superResolutionEngine != SrEngine.voiceFixer) {
+        await tester.tap(find.byType(Radio<SrEngine>).first);
         await tester.pumpAndSettle();
       }
       if (state().superResolutionOnColab) {
-        await tester.tap(find.byType(Radio<bool>).first);
+        final local = find.byType(Radio<bool>).first;
+        await tester.ensureVisible(local);
+        await tester.tap(local);
         await tester.pumpAndSettle();
       }
-
-      if (!state().superResolutionAvailable) {
-        await tester.tap(find.byIcon(Icons.download));
-        await _pumpUntil(
-          tester,
-          () => (state().modelDownloadProgress ?? 0) > 0.05,
-          const Duration(minutes: 5),
-          'Download start',
-        );
-        await _screenshot(tester, '2_downloading');
-        await _pumpUntil(
-          tester,
-          () =>
-              state().superResolutionAvailable ||
-              state().modelDownloadError != null,
-          const Duration(minutes: 30),
-          'Download',
-        );
-        expect(state().modelDownloadError, isNull);
-      }
-      await tester.pumpAndSettle();
-      await _screenshot(tester, '3_installed');
-
+      final modelMissing = !state().superResolutionAvailable;
       expect(state().superResolutionActive, isTrue);
-      await _screenshot(tester, '4_enabled');
+      await _screenshot(tester, '2_enabled');
       final close = MaterialLocalizations.of(
-        tester.element(find.byType(AlertDialog)),
+        tester.element(find.byType(SettingsDialog)),
       ).closeButtonLabel;
-      await tester.tap(find.widgetWithText(TextButton, close));
+      await tester.tap(find.widgetWithText(FilledButton, close));
       await tester.pumpAndSettle();
 
       // Start from an empty cache so the files below come from this build.
@@ -133,12 +118,26 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const Key('buildButton')));
       await tester.pump();
+      if (modelMissing) {
+        // The build downloads the missing model first.
+        await _pumpUntil(
+          tester,
+          () =>
+              state().isDownloadingModel &&
+              (state().progress?.percentage ?? 0) > 0,
+          const Duration(minutes: 5),
+          'Download start',
+        );
+        expect(state().isDownloadingModel, isTrue);
+        await _screenshot(tester, '3_downloading');
+      }
       await _pumpUntil(
         tester,
         () => state().status != BuildStatus.building,
-        const Duration(minutes: 5),
+        const Duration(minutes: 35),
         'Build',
       );
+      expect(state().superResolutionAvailable, isTrue);
       expect(
         state().status,
         BuildStatus.completed,

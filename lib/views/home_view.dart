@@ -1,7 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
@@ -33,6 +34,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
   late final TextEditingController _assetsPathController;
   late final TextEditingController _outputPathController;
   late final AppLifecycleListener _lifecycle;
+  bool _startingColab = false;
 
   @override
   void initState() {
@@ -60,6 +62,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
         return l10n.errorNoStreamFiles;
       case BuildErrorKey.outputDirectoryNotFound:
         return l10n.errorOutputDirectoryNotFound;
+      case BuildErrorKey.modelDownloadFailed:
+        return l10n.modelDownloadFailed;
       case BuildErrorKey.unknown:
         return l10n.buildFailed;
     }
@@ -136,6 +140,30 @@ class _HomeViewState extends ConsumerState<HomeView> {
     }
   }
 
+  /// Resumes an existing export or prepares a new one. Only a new export
+  /// opens the notebook automatically.
+  Future<void> _startColab() async {
+    if (_startingColab) return;
+    _startingColab = true;
+    final notifier = ref.read(homeViewModelProvider.notifier);
+    try {
+      final resume = await notifier.resumeColab();
+      if (!mounted) return;
+      if (!resume) {
+        final count = await notifier.exportForColab();
+        if (count == null || !mounted) return;
+        if (count == 0) {
+          await notifier.startBuild();
+          return;
+        }
+        unawaited(_openColabNotebook());
+      }
+      await _openColabWizard();
+    } finally {
+      _startingColab = false;
+    }
+  }
+
   Future<void> _openColabWizard() async {
     final l10n = AppLocalizations.of(context)!;
     final count = await showDialog<int>(
@@ -154,8 +182,20 @@ class _HomeViewState extends ConsumerState<HomeView> {
   }
 
   Future<void> _openColabNotebook() async {
-    final info = await PackageInfo.fromPlatform();
-    await launchUrl(Uri.parse(ColabExchange.notebookUrl(info.version)));
+    const url = ColabExchange.notebookUrl;
+    try {
+      if (await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } catch (error) {
+      debugPrint('Colab launch failed: $error');
+    }
+    if (mounted) {
+      _showErrorDialog(AppLocalizations.of(context)!.openColab, url);
+    }
   }
 
   void _openSettings() {
@@ -175,6 +215,47 @@ class _HomeViewState extends ConsumerState<HomeView> {
     ref.read(homeViewModelProvider.notifier).startBuild();
   }
 
+  /// Cancels the build. During the model download, asks first whether to
+  /// build without super-resolution instead.
+  Future<void> _cancelBuild() async {
+    final notifier = ref.read(homeViewModelProvider.notifier);
+    if (!ref.read(homeViewModelProvider).isDownloadingModel) {
+      notifier.cancelBuild();
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final choice = await showDialog<_DownloadCancel>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.modelDownloadCancelTitle),
+        content: Text(l10n.modelDownloadCancelMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.continueModelDownload),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_DownloadCancel.stop),
+            child: Text(l10n.stopBuild),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(context).pop(_DownloadCancel.withoutModel),
+            child: Text(l10n.buildWithoutSuperResolution),
+          ),
+        ],
+      ),
+    );
+    switch (choice) {
+      case _DownloadCancel.stop:
+        notifier.cancelBuild();
+      case _DownloadCancel.withoutModel:
+        notifier.buildWithoutSuperResolution();
+      case null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -190,6 +271,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
           String errorMessage;
           if (progress.errorKey != null) {
             errorMessage = _getLocalizedError(l10n, progress.errorKey!);
+            if (progress.error case final cause?) {
+              errorMessage += '\n\n$cause';
+            }
           } else {
             errorMessage = progress.error ?? l10n.buildFailed;
           }
@@ -210,6 +294,13 @@ class _HomeViewState extends ConsumerState<HomeView> {
           ),
         ),
         actions: [
+          if (state.useSuperResolution && state.superResolutionOnColab)
+            IconButton(
+              key: const Key('openColabShortcut'),
+              icon: const Icon(Icons.open_in_new),
+              tooltip: l10n.openColab,
+              onPressed: _openColabNotebook,
+            ),
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: l10n.settings,
@@ -250,61 +341,43 @@ class _HomeViewState extends ConsumerState<HomeView> {
                     !state.isBuilding;
                 final colab =
                     state.useSuperResolution && state.superResolutionOnColab;
-                final colabInput = state.colabInput;
-                final button = DiabloButton(
-                  key: Key(colab ? 'colabStartButton' : 'buildButton'),
-                  onPressed: !canBuild
+                // While building, the same button cancels the build.
+                return DiabloButton(
+                  key: Key(
+                    state.isBuilding
+                        ? 'cancelBuildButton'
+                        : colab
+                        ? 'colabStartButton'
+                        : 'buildButton',
+                  ),
+                  onPressed: state.isBuilding
+                      ? _cancelBuild
+                      : !canBuild
                       ? null
                       : colab
-                      ? _openColabWizard
+                      ? _startColab
                       : _startBuild,
                   height: 40,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (state.isBuilding)
-                        const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Color(0xFFD4C4A0),
-                          ),
-                        )
-                      else
-                        const Icon(Icons.build, size: 18, color: Colors.white),
+                      Icon(
+                        state.isBuilding ? Icons.close : Icons.build,
+                        size: 18,
+                        color: Colors.white,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         state.isBuilding
-                            ? l10n.building
+                            ? MaterialLocalizations.of(context)
+                                  .cancelButtonLabel
                             : colab
                             ? l10n.colabStart
                             : l10n.buildMpq,
                       ),
                     ],
                   ),
-                );
-                if (!colab ||
-                    colabInput == null ||
-                    colabInput.total == 0 ||
-                    colabInput.complete) {
-                  return button;
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    button,
-                    Center(
-                      child: TextButton(
-                        onPressed: canBuild ? _startBuild : null,
-                        child: Text(
-                          '${l10n.colabStep3Imported(colabInput.imported, colabInput.total)}'
-                          ' · ${l10n.buildWithoutImport}',
-                        ),
-                      ),
-                    ),
-                  ],
                 );
               },
             ),
@@ -346,3 +419,5 @@ class _HomeViewState extends ConsumerState<HomeView> {
     );
   }
 }
+
+enum _DownloadCancel { stop, withoutModel }

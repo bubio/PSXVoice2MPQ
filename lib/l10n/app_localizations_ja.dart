@@ -28,9 +28,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get buildMpq => 'MPQをビルド';
 
   @override
-  String get building => 'ビルド中...';
-
-  @override
   String get browse => '参照';
 
   @override
@@ -110,7 +107,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String enhancingAudio(String streamName) {
-    return '$streamName の音声をVoiceFixerで高音質化中...';
+    return '$streamName の音声を高音質化中...';
   }
 
   @override
@@ -126,6 +123,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cacheCleared => 'キャッシュを削除しました';
 
   @override
+  String get cacheClearFailed => 'キャッシュを削除できませんでした';
+
+  @override
   String get version => 'バージョン';
 
   @override
@@ -138,32 +138,127 @@ class AppLocalizationsJa extends AppLocalizations {
   String get superResolutionSection => '音声の高音質化';
 
   @override
-  String get enableSuperResolution => '音声を高音質化する (VoiceFixer)';
+  String get enableSuperResolution => '音声を高音質化する';
 
   @override
   String get superResolutionNote =>
       '11kHzの音声を44.1kHzに変換します。処理には時間がかかります（高速なPCで音声の長さの約半分、1言語あたり約1時間）。';
 
   @override
-  String get superResolutionModelMissing => 'VoiceFixerのモデルがインストールされていません。';
-
-  @override
-  String downloadModel(String size) {
-    return 'モデルをダウンロード（$size）';
+  String superResolutionModelDownloadNote(String model, String size) {
+    return '$modelのモデル（$size）は、最初の変換を始めるときにダウンロードします。';
   }
 
   @override
-  String downloadingModel(int percent) {
-    return 'モデルをダウンロード中... $percent%';
+  String get superResolutionEngine => 'モデル';
+
+  @override
+  String get settingsSpeedPriority => '処理速度を優先';
+
+  @override
+  String get settingsQualityPriority => '音の細部を重視';
+
+  @override
+  String get settingsProcessingLoad => '処理負荷';
+
+  @override
+  String get settingsLocalModel => 'ローカル用モデル';
+
+  @override
+  String get settingsVoiceFixerLoad => '軽め';
+
+  @override
+  String get settingsFlashSrLoad => '重め';
+
+  @override
+  String get settingsBackendCpu => 'CPUで処理';
+
+  @override
+  String get settingsBackendMlx => 'MLXでGPU処理';
+
+  @override
+  String get settingsBackendColab => 'ブラウザからクラウドGPUで処理';
+
+  @override
+  String get settingsBackendGpuRequired => 'FlashSRには対応GPUが必要です';
+
+  @override
+  String get settingsBackendAccountRequired => 'Googleアカウントが必要です';
+
+  @override
+  String get downloadedModels => 'ダウンロード済みモデル';
+
+  @override
+  String deleteModel(String model) {
+    return '$model を削除';
   }
 
   @override
-  String modelDownloadFailed(String error) {
-    return 'ダウンロードに失敗しました: $error';
+  String get noDownloadedModels => 'ダウンロード済みのモデルはありません。';
+
+  @override
+  String get deleteModelDescription =>
+      '高音質化した音声はキャッシュに残ります。次にこのモデルをこのPCで使うときに再ダウンロードします。';
+
+  @override
+  String modelDeleted(String model) {
+    return '$model を削除しました';
   }
 
   @override
-  String get superResolutionBackend => '実行場所:';
+  String modelDeleteFailed(String model) {
+    return '$model を削除できませんでした';
+  }
+
+  @override
+  String get settingsStorage => 'キャッシュ';
+
+  @override
+  String get settingsCacheDescription => '高音質化の結果やビルドの一時ファイルを削除できます。';
+
+  @override
+  String get settingsApp => 'アプリ';
+
+  @override
+  String get settingsFirstBuildDownload => '初回のビルド時にモデルをダウンロードします。';
+
+  @override
+  String get flashSrNote =>
+      '11kHzの音声を44.1kHzに変換します。Apple シリコン搭載の Mac（macOS 14 以降）の GPU で処理し、時間がかかります（1言語あたり約2.5時間）。';
+
+  @override
+  String get flashSrLocalUnsupported =>
+      'FlashSR をアプリ内で実行できるのは、Apple シリコン搭載の Mac（macOS 14 以降）だけです。このコンピュータでは Google Colab を使ってください。';
+
+  @override
+  String downloadingModel(String model) {
+    return '$model のモデルをダウンロード中...';
+  }
+
+  @override
+  String get modelDownloadFailed => 'モデルのダウンロードに失敗しました';
+
+  @override
+  String get buildCancelled => 'キャンセルしました';
+
+  @override
+  String get modelDownloadCancelTitle => 'モデルのダウンロードを中止しますか？';
+
+  @override
+  String get modelDownloadCancelMessage =>
+      '高音質化せずに変換を続けるか、変換を中止するかを選べます。ダウンロード済みの部分は残り、次の変換で続きから再開します。';
+
+  @override
+  String get continueModelDownload => 'ダウンロードを続ける';
+
+  @override
+  String get stopBuild => '変換を中止';
+
+  @override
+  String get buildWithoutSuperResolution => '高音質化せずに続ける';
+
+  @override
+  String get superResolutionBackend => '実行場所';
 
   @override
   String get backendLocal => 'このPC';
@@ -181,20 +276,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String colabImportFailed(String error) {
     return 'インポートに失敗しました: $error';
   }
-
-  @override
-  String get colabStep1Title => '音声を書き出す';
-
-  @override
-  String colabStep1Done(int count, String path) {
-    return '$count 件を書き出しました: $path';
-  }
-
-  @override
-  String get colabStep1Nothing => 'すべて高音質化済みです。手順 3 でビルドしてください。';
-
-  @override
-  String get colabExport => '書き出す';
 
   @override
   String get openFolder => 'フォルダを開く';
@@ -228,9 +309,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chooseOtherFile => '別のファイルを選ぶ';
 
   @override
-  String get buildWithoutImport => '取り込まずにビルド（未処理の音声は元の音質のまま）';
-
-  @override
   String get colabStart => 'Colab で高音質化してビルド…';
 
   @override
@@ -238,18 +316,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String colabStepOf(int step) {
-    return '手順 $step / 3';
+    return '手順 $step / 2';
   }
-
-  @override
-  String get colabStep1Explain =>
-      'まだ高音質化していない音声を、出力フォルダの sr_input.zip にまとめます。次の手順で、このファイルを Colab にアップロードします。';
-
-  @override
-  String get colabExporting => '書き出し中…';
-
-  @override
-  String get colabReexport => 'もう一度書き出す';
 
   @override
   String get colabStep2Open => '下の「Colab を開く」を押します。';
@@ -258,7 +326,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get colabStep2Run => 'Colab のメニューで「ランタイム → すべてのセルを実行」を選びます。';
 
   @override
-  String get colabStep2Upload => 'ファイルを選ぶ画面が出たら、出力フォルダの sr_input.zip を選びます。';
+  String get colabStep2Upload =>
+      '最初のセル（Input）の下に、小さな「ファイルを選択」ボタンが出ます。それを押して、出力フォルダの sr_input.zip を選びます。';
 
   @override
   String get colabStep2Wait =>

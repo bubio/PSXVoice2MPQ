@@ -24,10 +24,6 @@
   "@buildMpq": {
     "description": "Build button label"
   },
-  "building": "Building...",
-  "@building": {
-    "description": "Building in progress label"
-  },
   "browse": "Browse",
   "@browse": {
     "description": "Browse button label"
@@ -156,7 +152,7 @@
       }
     }
   },
-  "enhancingAudio": "Enhancing voices in {streamName} with VoiceFixer...",
+  "enhancingAudio": "Enhancing voices in {streamName}...",
   "@enhancingAudio": {
     "description": "Super-resolution step",
     "placeholders": {
@@ -182,6 +178,10 @@
   "@cacheCleared": {
     "description": "Message shown after cache is cleared"
   },
+  "cacheClearFailed": "Could not clear the cache",
+  "@cacheClearFailed": {
+    "description": "Message shown when clearing the cache fails"
+  },
   "version": "Version",
   "@version": {
     "description": "Version label in settings"
@@ -198,7 +198,7 @@
   "@superResolutionSection": {
     "description": "Settings section title for super-resolution"
   },
-  "enableSuperResolution": "Enhance voice quality (VoiceFixer)",
+  "enableSuperResolution": "Enhance voice quality",
   "@enableSuperResolution": {
     "description": "Checkbox label for enabling super-resolution"
   },
@@ -206,41 +206,74 @@
   "@superResolutionNote": {
     "description": "Note about what super-resolution does and how long it takes"
   },
-  "superResolutionModelMissing": "The VoiceFixer model is not installed.",
-  "@superResolutionModelMissing": {
-    "description": "Shown when the super-resolution model files are missing"
-  },
-  "downloadModel": "Download model ({size})",
-  "@downloadModel": {
-    "description": "Button that downloads the super-resolution model",
+  "superResolutionModelDownloadNote": "The {model} model ({size}) is downloaded at the start of the first build.",
+  "@superResolutionModelDownloadNote": {
+    "description": "Settings note while the super-resolution model is not downloaded yet",
     "placeholders": {
-      "size": {
-        "type": "String",
-        "example": "432 MB"
-      }
+      "model": {"type": "String", "example": "FlashSR"},
+      "size": {"type": "String", "example": "2.6 GB"}
     }
   },
-  "downloadingModel": "Downloading model... {percent}%",
+  "superResolutionEngine": "Model",
+  "@superResolutionEngine": {
+    "description": "Label before the choice of super-resolution model"
+  },
+  "settingsSpeedPriority": "Faster processing",
+  "settingsQualityPriority": "Finer audio detail",
+  "settingsProcessingLoad": "Processing load",
+  "settingsLocalModel": "Local model",
+  "settingsVoiceFixerLoad": "Lighter",
+  "settingsFlashSrLoad": "Heavier",
+  "settingsBackendCpu": "Runs on the CPU",
+  "settingsBackendMlx": "Runs on the GPU with MLX",
+  "settingsBackendColab": "Cloud GPU in the browser",
+  "settingsBackendGpuRequired": "FlashSR needs a supported GPU",
+  "settingsBackendAccountRequired": "A Google Account is required",
+  "downloadedModels": "Downloaded models",
+  "deleteModel": "Delete {model}",
+  "@deleteModel": {"placeholders": {"model": {"type": "String"}}},
+  "noDownloadedModels": "No models downloaded.",
+  "deleteModelDescription": "Cached audio will be kept. The next local build using this model will download it again.",
+  "modelDeleted": "Deleted {model}",
+  "@modelDeleted": {"placeholders": {"model": {"type": "String"}}},
+  "modelDeleteFailed": "Could not delete {model}",
+  "@modelDeleteFailed": {"placeholders": {"model": {"type": "String"}}},
+  "settingsStorage": "Cache",
+  "settingsCacheDescription": "Clear enhanced audio and temporary build files.",
+  "settingsApp": "App",
+  "settingsFirstBuildDownload": "The model downloads automatically on the first build.",
+  "flashSrNote": "Converts the 11 kHz voices to 44.1 kHz on the GPU of a Mac with Apple Silicon (macOS 14 or later). This takes a while (about 2.5 hours per language).",
+  "@flashSrNote": {
+    "description": "Note about FlashSR in the app: where it runs and how long it takes"
+  },
+  "flashSrLocalUnsupported": "FlashSR runs in the app only on a Mac with Apple Silicon (macOS 14 or later). On this computer, use Google Colab.",
+  "@flashSrLocalUnsupported": {
+    "description": "Shown when FlashSR cannot run in the app on this computer"
+  },
+  "downloadingModel": "Downloading the {model} model...",
   "@downloadingModel": {
-    "description": "Progress text while the model downloads",
+    "description": "Build step while the model downloads",
     "placeholders": {
-      "percent": {
-        "type": "int",
-        "example": "42"
-      }
+      "model": {"type": "String", "example": "FlashSR"}
     }
   },
-  "modelDownloadFailed": "Download failed: {error}",
+  "modelDownloadFailed": "Model download failed",
   "@modelDownloadFailed": {
-    "description": "Shown when the model download fails",
-    "placeholders": {
-      "error": {
-        "type": "String",
-        "example": "HTTP 404"
-      }
-    }
+    "description": "Title of the alert shown when the model download fails"
   },
-  "superResolutionBackend": "Run on:",
+  "buildCancelled": "Cancelled",
+  "@buildCancelled": {"description": "Build step after the user cancelled the build"},
+  "modelDownloadCancelTitle": "Stop the model download?",
+  "@modelDownloadCancelTitle": {"description": "Title of the dialog shown when cancel is pressed during the model download"},
+  "modelDownloadCancelMessage": "You can build without super-resolution, or stop the build. The downloaded part is kept, and the next build continues from there.",
+  "@modelDownloadCancelMessage": {"description": "Body of the model download cancel dialog"},
+  "continueModelDownload": "Keep downloading",
+  "@continueModelDownload": {"description": "Closes the cancel dialog; the download goes on"},
+  "stopBuild": "Stop the build",
+  "@stopBuild": {"description": "Stops the build"},
+  "buildWithoutSuperResolution": "Build without super-resolution",
+  "@buildWithoutSuperResolution": {"description": "Stops the model download and builds without super-resolution"},
+  "superResolutionBackend": "Run on",
   "@superResolutionBackend": {
     "description": "Label before the choice of where super-resolution runs"
   },
@@ -271,32 +304,6 @@
         "example": "manifest.json not found"
       }
     }
-  },
-  "colabStep1Title": "Export the voices",
-  "@colabStep1Title": {
-    "description": "Colab step 1 title"
-  },
-  "colabStep1Done": "Exported {count} voices: {path}",
-  "@colabStep1Done": {
-    "description": "Colab step 1 result",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "732"
-      },
-      "path": {
-        "type": "String",
-        "example": "/out/sr_input.zip"
-      }
-    }
-  },
-  "colabStep1Nothing": "All voices are already enhanced. Build in step 3.",
-  "@colabStep1Nothing": {
-    "description": "Colab step 1 result when nothing needs Colab"
-  },
-  "colabExport": "Export",
-  "@colabExport": {
-    "description": "Colab step 1 button"
   },
   "openFolder": "Open folder",
   "@openFolder": {
@@ -350,10 +357,6 @@
   "@chooseOtherFile": {
     "description": "Colab step 3 link to pick a different result file"
   },
-  "buildWithoutImport": "Build without importing (voices not enhanced keep the original quality)",
-  "@buildWithoutImport": {
-    "description": "Colab step 3 link to build with whatever is already imported"
-  },
   "colabStart": "Enhance on Colab and build…",
   "@colabStart": {
     "description": "Main button in Colab mode; opens the step-by-step dialog"
@@ -362,7 +365,7 @@
   "@colabWizardTitle": {
     "description": "Title of the Colab dialog"
   },
-  "colabStepOf": "Step {step} of 3",
+  "colabStepOf": "Step {step} of 2",
   "@colabStepOf": {
     "description": "Position in the Colab dialog",
     "placeholders": {
@@ -372,18 +375,6 @@
       }
     }
   },
-  "colabStep1Explain": "Collects the voices that still need enhancing into sr_input.zip in the output folder. You will upload this file to Colab in the next step.",
-  "@colabStep1Explain": {
-    "description": "Colab step 1 explanation"
-  },
-  "colabExporting": "Exporting…",
-  "@colabExporting": {
-    "description": "Shown while exporting"
-  },
-  "colabReexport": "Export again",
-  "@colabReexport": {
-    "description": "Button to redo the export"
-  },
   "colabStep2Open": "Press \"Open Colab\" below.",
   "@colabStep2Open": {
     "description": "Colab step 2, item 1"
@@ -392,7 +383,7 @@
   "@colabStep2Run": {
     "description": "Colab step 2, item 2"
   },
-  "colabStep2Upload": "When asked for a file, choose sr_input.zip in the output folder.",
+  "colabStep2Upload": "A small \"Choose Files\" button appears under the first cell (Input). Click it and choose sr_input.zip in the output folder.",
   "@colabStep2Upload": {
     "description": "Colab step 2, item 3"
   },

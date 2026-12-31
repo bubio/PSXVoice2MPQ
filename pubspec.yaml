@@ -45,6 +45,7 @@ dependencies:
   archive: ^4.6.0
   crypto: ^3.0.8
   url_launcher: ^6.3.3
+  device_info_plus: ^13.3.0
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +74,14 @@ flutter:
     - assets/images/
     - third_party/onnxruntime/LICENSE
     - third_party/onnxruntime/ThirdPartyNotices.txt
+    - third_party/flashsr/FlashSR.txt
+    - third_party/flashsr/AudioSR-LICENSE.txt
+    - third_party/flashsr/BigVGAN-LICENSE.txt
+    - third_party/flashsr/speech-swift-LICENSE.txt
+    - third_party/flashsr/MLX-LICENSE.txt
+    - third_party/flashsr/fmt-LICENSE.txt
+    - third_party/flashsr/json-LICENSE.txt
+    - third_party/flashsr/metal-cpp-LICENSE.txt
 
 flutter_launcher_icons:
   image_path: "assets/icon/app_icon.png"

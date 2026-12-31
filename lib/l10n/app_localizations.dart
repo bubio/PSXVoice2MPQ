@@ -140,12 +140,6 @@ abstract class AppLocalizations {
   /// **'Build MPQ'**
   String get buildMpq;
 
-  /// Building in progress label
-  ///
-  /// In en, this message translates to:
-  /// **'Building...'**
-  String get building;
-
   /// Browse button label
   ///
   /// In en, this message translates to:
@@ -281,7 +275,7 @@ abstract class AppLocalizations {
   /// Super-resolution step
   ///
   /// In en, this message translates to:
-  /// **'Enhancing voices in {streamName} with VoiceFixer...'**
+  /// **'Enhancing voices in {streamName}...'**
   String enhancingAudio(String streamName);
 
   /// Settings dialog title
@@ -307,6 +301,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cache cleared'**
   String get cacheCleared;
+
+  /// Message shown when clearing the cache fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not clear the cache'**
+  String get cacheClearFailed;
 
   /// Version label in settings
   ///
@@ -335,7 +335,7 @@ abstract class AppLocalizations {
   /// Checkbox label for enabling super-resolution
   ///
   /// In en, this message translates to:
-  /// **'Enhance voice quality (VoiceFixer)'**
+  /// **'Enhance voice quality'**
   String get enableSuperResolution;
 
   /// Note about what super-resolution does and how long it takes
@@ -344,34 +344,208 @@ abstract class AppLocalizations {
   /// **'Converts the 11 kHz voices to 44.1 kHz. This takes a while (about half the audio length on a fast PC; about an hour per language).'**
   String get superResolutionNote;
 
-  /// Shown when the super-resolution model files are missing
+  /// Settings note while the super-resolution model is not downloaded yet
   ///
   /// In en, this message translates to:
-  /// **'The VoiceFixer model is not installed.'**
-  String get superResolutionModelMissing;
+  /// **'The {model} model ({size}) is downloaded at the start of the first build.'**
+  String superResolutionModelDownloadNote(String model, String size);
 
-  /// Button that downloads the super-resolution model
+  /// Label before the choice of super-resolution model
   ///
   /// In en, this message translates to:
-  /// **'Download model ({size})'**
-  String downloadModel(String size);
+  /// **'Model'**
+  String get superResolutionEngine;
 
-  /// Progress text while the model downloads
+  /// No description provided for @settingsSpeedPriority.
   ///
   /// In en, this message translates to:
-  /// **'Downloading model... {percent}%'**
-  String downloadingModel(int percent);
+  /// **'Faster processing'**
+  String get settingsSpeedPriority;
 
-  /// Shown when the model download fails
+  /// No description provided for @settingsQualityPriority.
   ///
   /// In en, this message translates to:
-  /// **'Download failed: {error}'**
-  String modelDownloadFailed(String error);
+  /// **'Finer audio detail'**
+  String get settingsQualityPriority;
+
+  /// No description provided for @settingsProcessingLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing load'**
+  String get settingsProcessingLoad;
+
+  /// No description provided for @settingsLocalModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model'**
+  String get settingsLocalModel;
+
+  /// No description provided for @settingsVoiceFixerLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighter'**
+  String get settingsVoiceFixerLoad;
+
+  /// No description provided for @settingsFlashSrLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavier'**
+  String get settingsFlashSrLoad;
+
+  /// No description provided for @settingsBackendCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on the CPU'**
+  String get settingsBackendCpu;
+
+  /// No description provided for @settingsBackendMlx.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on the GPU with MLX'**
+  String get settingsBackendMlx;
+
+  /// No description provided for @settingsBackendColab.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud GPU in the browser'**
+  String get settingsBackendColab;
+
+  /// No description provided for @settingsBackendGpuRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'FlashSR needs a supported GPU'**
+  String get settingsBackendGpuRequired;
+
+  /// No description provided for @settingsBackendAccountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A Google Account is required'**
+  String get settingsBackendAccountRequired;
+
+  /// No description provided for @downloadedModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded models'**
+  String get downloadedModels;
+
+  /// No description provided for @deleteModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {model}'**
+  String deleteModel(String model);
+
+  /// No description provided for @noDownloadedModels.
+  ///
+  /// In en, this message translates to:
+  /// **'No models downloaded.'**
+  String get noDownloadedModels;
+
+  /// No description provided for @deleteModelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached audio will be kept. The next local build using this model will download it again.'**
+  String get deleteModelDescription;
+
+  /// No description provided for @modelDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {model}'**
+  String modelDeleted(String model);
+
+  /// No description provided for @modelDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete {model}'**
+  String modelDeleteFailed(String model);
+
+  /// No description provided for @settingsStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache'**
+  String get settingsStorage;
+
+  /// No description provided for @settingsCacheDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear enhanced audio and temporary build files.'**
+  String get settingsCacheDescription;
+
+  /// No description provided for @settingsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get settingsApp;
+
+  /// No description provided for @settingsFirstBuildDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The model downloads automatically on the first build.'**
+  String get settingsFirstBuildDownload;
+
+  /// Note about FlashSR in the app: where it runs and how long it takes
+  ///
+  /// In en, this message translates to:
+  /// **'Converts the 11 kHz voices to 44.1 kHz on the GPU of a Mac with Apple Silicon (macOS 14 or later). This takes a while (about 2.5 hours per language).'**
+  String get flashSrNote;
+
+  /// Shown when FlashSR cannot run in the app on this computer
+  ///
+  /// In en, this message translates to:
+  /// **'FlashSR runs in the app only on a Mac with Apple Silicon (macOS 14 or later). On this computer, use Google Colab.'**
+  String get flashSrLocalUnsupported;
+
+  /// Build step while the model downloads
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the {model} model...'**
+  String downloadingModel(String model);
+
+  /// Title of the alert shown when the model download fails
+  ///
+  /// In en, this message translates to:
+  /// **'Model download failed'**
+  String get modelDownloadFailed;
+
+  /// Build step after the user cancelled the build
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get buildCancelled;
+
+  /// Title of the dialog shown when cancel is pressed during the model download
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the model download?'**
+  String get modelDownloadCancelTitle;
+
+  /// Body of the model download cancel dialog
+  ///
+  /// In en, this message translates to:
+  /// **'You can build without super-resolution, or stop the build. The downloaded part is kept, and the next build continues from there.'**
+  String get modelDownloadCancelMessage;
+
+  /// Closes the cancel dialog; the download goes on
+  ///
+  /// In en, this message translates to:
+  /// **'Keep downloading'**
+  String get continueModelDownload;
+
+  /// Stops the build
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the build'**
+  String get stopBuild;
+
+  /// Stops the model download and builds without super-resolution
+  ///
+  /// In en, this message translates to:
+  /// **'Build without super-resolution'**
+  String get buildWithoutSuperResolution;
 
   /// Label before the choice of where super-resolution runs
   ///
   /// In en, this message translates to:
-  /// **'Run on:'**
+  /// **'Run on'**
   String get superResolutionBackend;
 
   /// Option: run super-resolution on this computer
@@ -397,30 +571,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import failed: {error}'**
   String colabImportFailed(String error);
-
-  /// Colab step 1 title
-  ///
-  /// In en, this message translates to:
-  /// **'Export the voices'**
-  String get colabStep1Title;
-
-  /// Colab step 1 result
-  ///
-  /// In en, this message translates to:
-  /// **'Exported {count} voices: {path}'**
-  String colabStep1Done(int count, String path);
-
-  /// Colab step 1 result when nothing needs Colab
-  ///
-  /// In en, this message translates to:
-  /// **'All voices are already enhanced. Build in step 3.'**
-  String get colabStep1Nothing;
-
-  /// Colab step 1 button
-  ///
-  /// In en, this message translates to:
-  /// **'Export'**
-  String get colabExport;
 
   /// Opens the folder in the file manager
   ///
@@ -476,12 +626,6 @@ abstract class AppLocalizations {
   /// **'Choose another file'**
   String get chooseOtherFile;
 
-  /// Colab step 3 link to build with whatever is already imported
-  ///
-  /// In en, this message translates to:
-  /// **'Build without importing (voices not enhanced keep the original quality)'**
-  String get buildWithoutImport;
-
   /// Main button in Colab mode; opens the step-by-step dialog
   ///
   /// In en, this message translates to:
@@ -497,26 +641,8 @@ abstract class AppLocalizations {
   /// Position in the Colab dialog
   ///
   /// In en, this message translates to:
-  /// **'Step {step} of 3'**
+  /// **'Step {step} of 2'**
   String colabStepOf(int step);
-
-  /// Colab step 1 explanation
-  ///
-  /// In en, this message translates to:
-  /// **'Collects the voices that still need enhancing into sr_input.zip in the output folder. You will upload this file to Colab in the next step.'**
-  String get colabStep1Explain;
-
-  /// Shown while exporting
-  ///
-  /// In en, this message translates to:
-  /// **'Exporting…'**
-  String get colabExporting;
-
-  /// Button to redo the export
-  ///
-  /// In en, this message translates to:
-  /// **'Export again'**
-  String get colabReexport;
 
   /// Colab step 2, item 1
   ///
@@ -533,7 +659,7 @@ abstract class AppLocalizations {
   /// Colab step 2, item 3
   ///
   /// In en, this message translates to:
-  /// **'When asked for a file, choose sr_input.zip in the output folder.'**
+  /// **'A small \"Choose Files\" button appears under the first cell (Input). Click it and choose sr_input.zip in the output folder.'**
   String get colabStep2Upload;
 
   /// Colab step 2, item 4

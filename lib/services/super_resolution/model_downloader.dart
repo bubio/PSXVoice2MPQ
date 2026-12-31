@@ -6,53 +6,38 @@ import 'package:path/path.dart' as p;
 
 /// A model file published on GitHub Releases.
 final class ModelFile {
+  /// Release asset name, also the local file name.
   final String name;
   final int size;
   final String sha256;
 
-  const ModelFile(this.name, this.size, this.sha256);
+  /// Subdirectory of the model directory the file goes to, if any.
+  final String? dir;
+
+  const ModelFile(this.name, this.size, this.sha256, {this.dir});
+
+  /// Path of the file inside [modelDir].
+  String localPath(String modelDir) => p.joinAll([modelDir, ?dir, name]);
 }
 
-/// Downloads the VoiceFixer model files into a directory.
+/// Downloads the model files of a super-resolution engine into a directory.
 ///
 /// Each file is downloaded to `<name>.part` (resumed with an HTTP Range
 /// request if a previous attempt was interrupted), checked against its
 /// SHA-256 and only then renamed, so a file under its final name is always
 /// complete.
 class ModelDownloader {
-  /// Release that hosts the files built by tools/voicefixer_onnx/export.py.
-  static const releaseUrl =
-      'https://github.com/bubio/PSXVoice2MPQ/releases/download/model-data-voicefixer-1';
-
-  static const defaultFiles = [
-    ModelFile(
-      'vf_front.onnx',
-      38262671,
-      'f805f0c1b4735fd9020c4329a5c83620c23c76f34ba0ff3e9cc2320ab5ab38d3',
-    ),
-    ModelFile(
-      'vf_back.onnx',
-      393534441,
-      '30789b80cc549d4d62539d745056c7046ec1c72832edccac310d67410a60e98b',
-    ),
-    ModelFile(
-      'vf_post.onnx',
-      4468,
-      'baf3a84f00751121c1ad3c2eeb7be9437ca85602763a5b0165295cc9927720e6',
-    ),
-  ];
-
   final String modelDir;
   final String baseUrl;
   final List<ModelFile> files;
   HttpClient? _client;
   bool _cancelled = false;
 
-  ModelDownloader(
-    this.modelDir, {
-    this.baseUrl = releaseUrl,
-    this.files = defaultFiles,
-  });
+  /// Completes on [cancel]. Every network wait races against it, because
+  /// closing the client does not end a connection that has stalled.
+  Completer<void> _cancelSignal = Completer();
+
+  ModelDownloader(this.modelDir, {required this.baseUrl, required this.files});
 
   int get totalBytes => files.fold(0, (n, f) => n + f.size);
 
@@ -61,6 +46,7 @@ class ModelDownloader {
   /// mismatch, or [cancel].
   Future<void> download({void Function(double fraction)? onProgress}) async {
     _cancelled = false;
+    _cancelSignal = Completer();
     await Directory(modelDir).create(recursive: true);
     final client = _client = HttpClient()
       ..findProxy = HttpClient.findProxyFromEnvironment;
@@ -69,8 +55,9 @@ class ModelDownloader {
       void report(int fileBytes) =>
           onProgress?.call((done + fileBytes) / totalBytes);
       for (final file in files) {
-        final target = File(p.join(modelDir, file.name));
+        final target = File(file.localPath(modelDir));
         if (!await target.exists()) {
+          await target.parent.create(recursive: true);
           await _downloadFile(client, file, target, report);
         }
         done += file.size;
@@ -100,11 +87,13 @@ class ModelDownloader {
     }
 
     if (offset < file.size) {
-      final request = await client.getUrl(Uri.parse('$baseUrl/${file.name}'));
+      final request = await _orCancel(
+        client.getUrl(Uri.parse('$baseUrl/${file.name}')),
+      );
       if (offset > 0) {
         request.headers.set(HttpHeaders.rangeHeader, 'bytes=$offset-');
       }
-      final response = await request.close();
+      final response = await _orCancel(request.close());
       if (response.statusCode == HttpStatus.ok) {
         offset = 0; // Server ignored the range: start over.
       } else if (response.statusCode != HttpStatus.partialContent) {
@@ -114,15 +103,26 @@ class ModelDownloader {
       final sink = partial.openWrite(
         mode: offset == 0 ? FileMode.write : FileMode.append,
       );
-      try {
-        var received = offset;
-        await for (final chunk in response) {
-          if (_cancelled) throw const ModelDownloadCancelled();
+      final done = Completer<void>();
+      var received = offset;
+      final subscription = response.listen(
+        (chunk) {
           sink.add(chunk);
           received += chunk.length;
           report(received);
-        }
+        },
+        onError: (Object e, StackTrace s) {
+          if (!done.isCompleted) done.completeError(e, s);
+        },
+        onDone: () {
+          if (!done.isCompleted) done.complete();
+        },
+        cancelOnError: true,
+      );
+      try {
+        await _orCancel(done.future);
       } finally {
+        await subscription.cancel();
         await sink.close();
       }
     }
@@ -136,8 +136,15 @@ class ModelDownloader {
   }
 
   /// Stops [download]. The partial file is kept and resumed next time.
+  /// [future], or [ModelDownloadCancelled] as soon as [cancel] is called.
+  Future<T> _orCancel<T>(Future<T> future) => Future.any([
+    future,
+    _cancelSignal.future.then<T>((_) => throw const ModelDownloadCancelled()),
+  ]);
+
   void cancel() {
     _cancelled = true;
+    if (!_cancelSignal.isCompleted) _cancelSignal.complete();
     _client?.close(force: true);
   }
 }
